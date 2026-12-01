@@ -109,8 +109,9 @@ export PATH="$PATH:$ANDROID_HOME/platform-tools"
 # ============================================================================
 
 # Check if we're in development mode (config in project folder)
-DEV_CONFIG_DIR="/d/Project/bash_settings/config"
-if [ -f "$DEV_CONFIG_DIR/main.sh" ] && [ "$PWD" = "/d/Project/bash_settings" ]; then
+# Путь к репозиторию можно переопределить через BASH_SYNC_DEV_DIR
+DEV_CONFIG_DIR="${BASH_SYNC_DEV_DIR:-/d/Project/bash-sync/config}"
+if [ -f "$DEV_CONFIG_DIR/main.sh" ] && [ "$PWD" = "$(dirname "$DEV_CONFIG_DIR")" ]; then
     # Development mode: load from project directory
     export BASH_CONFIG_DEBUG=true
     export CONFIG_DIR="$DEV_CONFIG_DIR"
