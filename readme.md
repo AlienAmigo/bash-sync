@@ -4,6 +4,8 @@
 
 # Bash Configuration Manager
 
+[![Lint & Test](https://github.com/AlienAmigo/bash-sync/actions/workflows/lint.yml/badge.svg)](https://github.com/AlienAmigo/bash-sync/actions/workflows/lint.yml)
+
 Модульная система конфигурации для bash, обеспечивающая синхронизацию настроек между разными компьютерами через Git.
 
 ## 📁 Структура проекта
@@ -31,7 +33,15 @@
 ├── scripts/                   # Скрипты управления
 │   ├── install.sh            # Установка
 │   ├── update.sh             # Обновление
-│   └── uninstall.sh          # Удаление
+│   ├── uninstall.sh          # Удаление
+│   └── dev-setup.sh          # Установка инструментов разработки
+├── tests/                     # Bats-тесты скриптов и конфигурации
+│   ├── test_helper.bash      # Общие функции (изолированное окружение)
+│   ├── install.bats
+│   ├── update.bats
+│   ├── uninstall.bats
+│   ├── helpers.bats
+│   └── paths.bats
 └── README.md                 # Эта документация
 ```
 
@@ -315,6 +325,36 @@ export NO_GIT_PROMPT=1
 2. **Перенесите пути** в `config/paths.sh`
 3. **Создайте** `~/.bashrc_local` с машинно-специфичными настройками
 4. **Запустите** `./scripts/install.sh` для установки
+
+## 🧪 Разработка и качество кода
+
+В проекте настроены инструменты качества кода:
+
+| Инструмент | Назначение |
+|---|---|
+| [ShellCheck](https://www.shellcheck.net/) | Статический анализ bash-скриптов |
+| [shfmt](https://github.com/mvdan/sh) | Форматирование (настройки в `.editorconfig`) |
+| [Bats](https://github.com/bats-core/bats-core) | Тесты скриптов install/update/uninstall |
+| [pre-commit](https://pre-commit.com) | Git-хуки: линт и форматирование до коммита |
+
+Всё проверяется автоматически в CI (GitHub Actions) на каждый push и pull request.
+
+### Установка инструментов
+
+```bash
+./scripts/dev-setup.sh   # Linux (в ~/.local/bin, без sudo) и macOS (через Homebrew)
+```
+
+### Полезные команды
+
+```bash
+shellcheck config/*.sh config/os/*.sh scripts/*.sh   # линт скриптов
+shellcheck -s bash .bashrc                           # линт .bashrc
+shfmt -d . .bashrc                                   # проверка форматирования
+shfmt -w . .bashrc                                   # применить форматирование
+bats tests/                                          # запустить тесты
+pre-commit run --all-files                           # все хуки по всем файлам
+```
 
 ## 🤝 Вклад в проект
 
