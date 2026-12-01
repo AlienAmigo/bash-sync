@@ -154,7 +154,13 @@ if [ -n "${BASH_CONFIG_LOADED:-}" ] && [ "$BASH_CONFIG_LOADED" = "true" ]; then
         # SC2016: __git_ps1 в одинарных кавычках намеренно —
         # должен раскрываться при каждом показе промпта, а не один раз
         # shellcheck disable=SC2016
-        PS1_2STRINGS="$CL_GREEN_BOLD_BRIGHT"'\u'"$CL_GREEN_BRIGHT"'@\h '"$CL_WHITE"'\w'"$CL_CYAN_BOLD_BRIGHT"'$(__git_ps1)'
+        PS1_2STRINGS="$CL_GREEN_BOLD_BRIGHT"'\u'"$CL_GREEN_BRIGHT"'@\h '"$CL_WHITE"'\w'
+        # Ветку git в промпт добавляем, только если не отключено через NO_GIT_PROMPT
+        # (переменная задаётся в ~/.bashrc_local, который загружается до этого места)
+        if [ -z "${NO_GIT_PROMPT:-}" ]; then
+            # shellcheck disable=SC2016
+            PS1_2STRINGS+="$CL_CYAN_BOLD_BRIGHT"'$(__git_ps1)'
+        fi
         PS1_2STRINGS+=$'\n'
         PS1_2STRINGS+="$CL_GREEN"'└─ $ '"$SYMBOL_ARROW""$CL_WHITE_BRIGHT"' '
 

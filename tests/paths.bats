@@ -20,3 +20,13 @@ setup() {
     [ "$(work_root)" = "$TEST_HOME/Projects" ]
     [ "$(exercises_root)" = "$TEST_HOME/Projects/_EX" ]
 }
+
+@test "paths: переменные-экспорты не создаются (только функции)" {
+    # Экспорты вычислялись бы до загрузки .bashrc_local и ломали переопределение
+    # PROJECTS_ROOT — поэтому paths.sh предоставляет только функции
+    [ -z "${WORK_ROOT:-}" ]
+    [ -z "${EXERCISES_ROOT:-}" ]
+    [ -z "${MARKETPLACE_PATH:-}" ]
+    [ -z "${OSMOHUB_PATH:-}" ]
+    [ -z "${TSUS_MOBILE_PATH:-}" ]
+}
