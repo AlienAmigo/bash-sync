@@ -1,3 +1,34 @@
 # IDE
 .idea/
 .vscode/
+
+# OS (проект кроссплатформенный)
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Временные файлы редакторов (vim, nano, gedit)
+*.swp
+*.swo
+*~
+
+# Бэкапы и временные файлы
+*.bak
+*.orig
+*.orig.*
+*.tmp
+
+# Секреты и локальные настройки (по readme — НИКОГДА не коммитить)
+.bashrc_local
+.env
+.env.*
+*.pem
+*.key
+
+# AI-ассистенты (локальные настройки и кэш)
+.claude/
+.cursor/
+.cursorrules
+.clinerules
+.gigacode/
+**/.ai/
