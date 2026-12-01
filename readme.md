@@ -13,7 +13,6 @@
 ```
 .
 ├── .bashrc                    # Основной файл конфигурации bash
-├── .bashrc_local              # Локальные настройки (не синхронизируется)
 ├── config/                    # Модульная конфигурация
 │   ├── main.sh               # Главный загрузчик
 │   ├── config.sh             # Флаги конфигурации
@@ -36,14 +35,24 @@
 │   ├── uninstall.sh          # Удаление
 │   └── dev-setup.sh          # Установка инструментов разработки
 ├── tests/                     # Bats-тесты скриптов и конфигурации
-│   ├── test_helper.bash      # Общие функции (изолированное окружение)
+│   ├── test_helper.bash      # Общие функции (изолированное тестовое окружение)
 │   ├── install.bats
 │   ├── update.bats
 │   ├── uninstall.bats
 │   ├── helpers.bats
+│   ├── aliases.bats
 │   └── paths.bats
-└── README.md                 # Эта документация
+├── docs/                      # Планы и рабочая документация
+├── .github/workflows/         # CI: линт и тесты (GitHub Actions)
+├── .editorconfig              # Настройки форматирования (shfmt)
+├── .pre-commit-config.yaml    # Git-хуки: линт и форматирование до коммита
+├── .gitignore
+├── AGENTS.md                  # Правила разработки для AI-агентов
+├── LICENSE                    # MIT License
+└── readme.md                  # Эта документация
 ```
+
+Локальные настройки `~/.bashrc_local` живут в домашней директории и в репозиторий не входят (см. раздел «Кастомизация»).
 
 ## 🚀 Быстрый старт
 
@@ -119,13 +128,20 @@ export CFG_SHOW_LOGO=true      # ASCII-логотип при старте (false
 
 #### `paths.sh`
 
-Основные пути (переопределяются в `.bashrc_local`):
+Пути вычисляются **функциями** от `PROJECTS_ROOT` (позднее связывание). Благодаря этому переопределение `PROJECTS_ROOT` в `.bashrc_local` подхватывается автоматически — алиасы `pro`, `stroybase`, `osmohub`, `mob` всегда ведут в актуальную директорию:
 
 ```bash
-export PROJECTS_ROOT="/d/Project"
-export WORK_ROOT="$PROJECTS_ROOT"
-export EXERCISES_ROOT="$PROJECTS_ROOT/_EX"
+work_root          # $PROJECTS_ROOT
+exercises_root     # $PROJECTS_ROOT/_EX
+marketplace_path   # $PROJECTS_ROOT/stroybase
+osmohub_path       # $PROJECTS_ROOT/stroybase/apps/osmohub
 # и другие...
+```
+
+Переопределение в `.bashrc_local`:
+
+```bash
+export PROJECTS_ROOT="/ваш/путь/к/проектам"
 ```
 
 #### `aliases.sh`
@@ -159,7 +175,9 @@ export PROJECTS_ROOT="$HOME/Projects"          # Linux/Mac
 # или
 export PROJECTS_ROOT="/c/Users/User/Projects"  # Windows
 
-# Git конфигурация
+# Git-идентификация (используется конфигом для проверки и как значения
+# по умолчанию; сами git-настройки задайте отдельно:
+# git config --global user.name / user.email)
 export GIT_USER_NAME="Ваше Имя"
 export GIT_USER_EMAIL="ваш@email.com"
 
