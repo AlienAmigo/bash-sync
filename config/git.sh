@@ -11,8 +11,10 @@ export GIT_EDITOR="${EDITOR:-nano}"
 
 # Git completion
 if [ -f /usr/share/bash-completion/completions/git ]; then
+    # shellcheck source=/dev/null
     source /usr/share/bash-completion/completions/git
 elif [ -f /etc/bash_completion.d/git ]; then
+    # shellcheck source=/dev/null
     source /etc/bash_completion.d/git
 fi
 
@@ -28,4 +30,4 @@ if ! command -v __git_ps1 &>/dev/null; then
 fi
 
 # Добавить после GIT_EDITOR:
-export EDITOR="${EDITOR:-nano}"  # Make EDITOR available globally
+export EDITOR="${EDITOR:-nano}" # Make EDITOR available globally

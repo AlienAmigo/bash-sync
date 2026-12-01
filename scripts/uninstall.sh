@@ -24,6 +24,8 @@ CONFIG_DIR="$HOME/config"
 BACKUP_DIR="$HOME/.bash_backup"
 
 # Find latest backup
+# SC2012: ls здесь безопасен — имена каталогов генерируются скриптами (timestamp)
+# shellcheck disable=SC2012
 LATEST_BACKUP=$(ls -td "$BACKUP_DIR"/*/ 2>/dev/null | head -1)
 
 # Restore .bashrc from latest backup if available

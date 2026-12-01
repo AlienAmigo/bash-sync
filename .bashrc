@@ -5,18 +5,18 @@
 
 # If not running interactively, don't do anything
 case $- in
-    *i*) ;;
-      *) return;;
+*i*) ;;
+*) return ;;
 esac
 
 # History configuration
-HISTCONTROL=ignoreboth           # Don't save duplicate lines or lines starting with space
-shopt -s histappend              # Append to history file instead of overwriting
-HISTSIZE=1000                    # Number of commands in memory
-HISTFILESIZE=2000                # Number of commands in history file
+HISTCONTROL=ignoreboth # Don't save duplicate lines or lines starting with space
+shopt -s histappend    # Append to history file instead of overwriting
+HISTSIZE=1000          # Number of commands in memory
+HISTFILESIZE=2000      # Number of commands in history file
 
 # Shell behavior
-shopt -s checkwinsize            # Update LINES/COLUMNS after each command
+shopt -s checkwinsize # Update LINES/COLUMNS after each command
 # shopt -s globstar              # Enable ** pattern matching (uncomment if needed)
 
 # Lesspipe for non-text files
@@ -34,7 +34,7 @@ fi
 # Color prompt detection
 color_prompt=
 case "$TERM" in
-    xterm-color|*-256color) color_prompt=yes;;
+xterm-color | *-256color) color_prompt=yes ;;
 esac
 
 # Force color prompt if requested
@@ -56,7 +56,7 @@ unset color_prompt force_color_prompt
 
 # Terminal window title
 case "$TERM" in
-xterm*|rxvt*)
+xterm* | rxvt*)
     PS1="\[\e]0;${debian_chroot:+($debian_chroot)}\u@\h: \w\a\]$PS1"
     ;;
 *)
@@ -69,22 +69,27 @@ esac
 
 # nvm (Node Version Manager) - must load before any Node.js commands
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # Load nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # Load nvm completions
+# shellcheck source=/dev/null
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" # Load nvm
+# shellcheck source=/dev/null
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion" # Load nvm completions
 
 # JetBrains IDE VM options
 ___MY_VMOPTIONS_SHELL_FILE="${HOME}/.jetbrains.vmoptions.sh"
 if [ -f "${___MY_VMOPTIONS_SHELL_FILE}" ]; then
+    # shellcheck source=/dev/null
     . "${___MY_VMOPTIONS_SHELL_FILE}"
 fi
 
 # Bash completion
 if ! shopt -oq posix; then
-  if [ -f /usr/share/bash-completion/bash_completion ]; then
-    . /usr/share/bash-completion/bash_completion
-  elif [ -f /etc/bash_completion ]; then
-    . /etc/bash_completion
-  fi
+    if [ -f /usr/share/bash-completion/bash_completion ]; then
+        # shellcheck source=/dev/null
+        . /usr/share/bash-completion/bash_completion
+    elif [ -f /etc/bash_completion ]; then
+        # shellcheck source=/dev/null
+        . /etc/bash_completion
+    fi
 fi
 
 # ============================================================================
@@ -109,6 +114,7 @@ if [ -f "$DEV_CONFIG_DIR/main.sh" ] && [ "$PWD" = "/d/Project/bash_settings" ]; 
     # Development mode: load from project directory
     export BASH_CONFIG_DEBUG=true
     export CONFIG_DIR="$DEV_CONFIG_DIR"
+    # shellcheck source=/dev/null
     source "$DEV_CONFIG_DIR/main.sh"
     echo -e "\033[0;33m[DEV] Loaded config from: $DEV_CONFIG_DIR\033[0m"
 
@@ -119,10 +125,12 @@ elif [ -f ~/config/main.sh ]; then
         # If it's a symlink, follow it
         CONFIG_DIR="$(readlink -f "$CONFIG_DIR")"
     fi
+    # shellcheck source=/dev/null
     source "$CONFIG_DIR/main.sh"
 
 elif [ -f ~/.bash_config ]; then
     # Legacy configuration (backward compatibility)
+    # shellcheck source=/dev/null
     source ~/.bash_config
     echo -e "\033[0;33m[LEGACY] Using old .bash_config format\033[0m"
 fi
@@ -142,6 +150,9 @@ if [ -n "${BASH_CONFIG_LOADED:-}" ] && [ "$BASH_CONFIG_LOADED" = "true" ]; then
         # Build PS1 with colors from config
         SYMBOL_ARROW='▶'
 
+        # SC2016: __git_ps1 в одинарных кавычках намеренно —
+        # должен раскрываться при каждом показе промпта, а не один раз
+        # shellcheck disable=SC2016
         PS1_2STRINGS="$CL_GREEN_BOLD_BRIGHT"'\u'"$CL_GREEN_BRIGHT"'@\h '"$CL_WHITE"'\w'"$CL_CYAN_BOLD_BRIGHT"'$(__git_ps1)'
         PS1_2STRINGS+=$'\n'
         PS1_2STRINGS+="$CL_GREEN"'└─ $ '"$SYMBOL_ARROW""$CL_WHITE_BRIGHT"' '
@@ -169,6 +180,8 @@ if [ -z "${BASH_CONFIG_LOADED:-}" ] || [ "$BASH_CONFIG_LOADED" != "true" ]; then
 
     # Basic path for dircolors
     if [ -x /usr/bin/dircolors ]; then
+        # SC2015: классическая конструкция из стандартного .bashrc Debian
+        # shellcheck disable=SC2015
         test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
     fi
 fi
@@ -176,7 +189,7 @@ fi
 # ============================================================================
 # SECTION 8: SSH-AGENT
 # ============================================================================
-eval $(ssh-agent -s)
+eval "$(ssh-agent -s)"
 # pro
 # if [ -z "$SSH_AUTH_SOCK" ]; then
 #     eval "$(ssh-agent -s)"

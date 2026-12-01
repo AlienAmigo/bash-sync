@@ -1,3 +1,4 @@
+#!/bin/bash
 # Логирование действий
 export CFG_IS_LOG_ON=true
 

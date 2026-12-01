@@ -12,16 +12,17 @@ LOG_FILE="${TMPDIR:-/tmp}/bash_config_$(whoami).log"
 _log() {
     local level="$1"
     local message="$2"
-    local timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+    local timestamp
+    timestamp=$(date '+%Y-%m-%d %H:%M:%S')
 
     # В файл (для дебага)
-    echo "[$timestamp] [$level] $message" >> "$LOG_FILE" 2>/dev/null
+    echo "[$timestamp] [$level] $message" >>"$LOG_FILE" 2>/dev/null
 
     # В консоль только если это ошибка или включен debug
     if [[ "$level" == "ERROR" && "${BASH_CONFIG_DEBUG:=false}" == "true" ]]; then
         echo "[$level] $message" >&2
     fi
-  }
+}
 
 # ============================================================================
 # SECTION 2: SAFE SOURCE FUNCTION
@@ -29,7 +30,7 @@ _log() {
 
 _safe_source() {
     local file="$1"
-  	local module="$2"
+    local module="$2"
 
     if [[ -f "$file" && -r "$file" ]]; then
         # shellcheck source=/dev/null
@@ -142,7 +143,8 @@ unset -f _post_load_validation
 
 # Экспортируем переменную что конфиг загружен
 export BASH_CONFIG_LOADED="true"
-export BASH_CONFIG_LOAD_TIME=$(date +%s)
+BASH_CONFIG_LOAD_TIME=$(date +%s)
+export BASH_CONFIG_LOAD_TIME
 
 # Приветствие если в интерактивной сессии: логотип (если включен) + статус
 if [[ $- == *i* ]]; then

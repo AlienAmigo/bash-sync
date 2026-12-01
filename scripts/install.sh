@@ -51,7 +51,7 @@ echo -e "${GREEN}✓ Configuration files copied to $CONFIG_DIR${NC}"
 
 # Create .bashrc_local template if doesn't exist
 if [ ! -f ~/.bashrc_local ]; then
-    cat > ~/.bashrc_local << 'EOF'
+    cat >~/.bashrc_local <<'EOF'
 # ~/.bashrc_local
 # Machine-specific configuration (NOT synced via git)
 
@@ -82,4 +82,6 @@ echo "1. Edit ~/.bashrc_local to set your machine-specific paths"
 echo "2. Reload configuration: source ~/.bashrc"
 echo "3. Test with: paths"
 echo -e "\n${BLUE}Config directory: $CONFIG_DIR${NC}"
-[ -n "$BACKUP_DIR" ] && echo -e "${BLUE}Bashrc backup: $BACKUP_DIR${NC}"
+if [ -n "$BACKUP_DIR" ]; then
+    echo -e "${BLUE}Bashrc backup: $BACKUP_DIR${NC}"
+fi
