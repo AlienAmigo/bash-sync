@@ -1,0 +1,30 @@
+name: Lint & Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck bats
+          sudo curl -sL -o /usr/local/bin/shfmt \
+            https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_linux_amd64
+          sudo chmod +x /usr/local/bin/shfmt
+
+      - name: ShellCheck
+        run: |
+          shellcheck config/*.sh config/os/*.sh scripts/*.sh
+          shellcheck -s bash .bashrc
+
+      - name: shfmt
+        run: shfmt -d . .bashrc
+
+      - name: Bats tests
+        run: bats tests/
