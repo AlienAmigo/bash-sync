@@ -38,18 +38,25 @@ load_os_config() {
 }
 
 # Function to show current paths
+# Пути вычисляются функциями из paths.sh в момент вызова,
+# чтобы видеть актуальный PROJECTS_ROOT (в т.ч. переопределённый в .bashrc_local)
 paths() {
+    local work_dir learning_dir exercises_dir
+    work_dir="$(work_root)"
+    learning_dir="$(learning_root)"
+    exercises_dir="$(exercises_root)"
+
     echo -e "${CL_BLUE}=== Current Paths ===${CL_RESET}"
     echo -e "Projects Root: ${CL_RESET}${PROJECTS_ROOT}${CL_RESET}"
-    echo -e "Work:          ${CL_YELLOW}${WORK_ROOT}${CL_RESET}"
-    echo -e "Learning:      ${CL_CYAN}${LEARNING_ROOT}${CL_RESET}"
-    echo -e "Exercises:     ${CL_PURPLE}${EXERCISES_ROOT}${CL_RESET}"
+    echo -e "Work:          ${CL_YELLOW}${work_dir}${CL_RESET}"
+    echo -e "Learning:      ${CL_CYAN}${learning_dir}${CL_RESET}"
+    echo -e "Exercises:     ${CL_PURPLE}${exercises_dir}${CL_RESET}"
 
     # Existence check
     echo -e "\n${CL_BLUE}=== Existence Check ===${CL_RESET}"
     [ -d "$PROJECTS_ROOT" ] && echo -e "✓ Projects Root" || echo -e "✗ Projects Root"
-    [ -d "$WORK_ROOT" ] && echo -e "✓ Work" || echo -e "✗ Work"
-    [ -d "$LEARNING_ROOT" ] && echo -e "✓ Learning" || echo -e "✗ Learning"
+    [ -d "$work_dir" ] && echo -e "✓ Work" || echo -e "✗ Work"
+    [ -d "$learning_dir" ] && echo -e "✓ Learning" || echo -e "✗ Learning"
 }
 
 # Function to reload bash config
@@ -66,19 +73,22 @@ reload() {
 }
 
 # Function to edit configuration
+# Путь к main.sh берём из CONFIG_DIR (выставляет main.sh при загрузке) —
+# работает и для ~/.bash-sync, и для устаревшего ~/config в переходный период
 edit_config() {
     local editor="${EDITOR:-nano}"
+    local main_sh="${CONFIG_DIR:-$HOME/.bash-sync}/main.sh"
     if [ -f ~/.bashrc_local ]; then
         $editor ~/.bashrc_local
-    elif [ -f ~/config/main.sh ]; then
-        $editor ~/config/main.sh
+    elif [ -f "$main_sh" ]; then
+        $editor "$main_sh"
     else
         $editor ~/.bashrc
     fi
 }
 
 # Test bash settings
-bash_test () {
+bash_test() {
     echo "BASH_CONFIG_LOADED: $BASH_CONFIG_LOADED"
     echo "PROJECTS_ROOT: $PROJECTS_ROOT"
     type pro

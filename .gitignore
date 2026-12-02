@@ -3,11 +3,32 @@
 .vscode/
 *.sublime-project
 *.sublime-workspace
+
+# OS (проект кроссплатформенный)
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Временные файлы редакторов (vim, nano, gedit)
 *.swp
 *.swo
 *~
 
-# AI assistants
+# Бэкапы и временные файлы
+*.bak
+*.orig
+*.orig.*
+*.tmp
+
+# Секреты и локальные настройки (по readme — НИКОГДА не коммитить)
+.bashrc_local
+.env
+.env.*
+.env*.local
+*.pem
+*.key
+
+# AI-ассистенты (локальные настройки и кэш)
 .gigacode/*
 .cursor/*
 .cursorrules
@@ -20,12 +41,6 @@
 .aws/codewhisperer/*
 .tabnine/*
 .kimi-code/
+.claude/
 **/.ai/
 **/.aichat/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# local env files
-.env*.local

@@ -4,6 +4,8 @@
 
 # Bash Configuration Manager
 
+[![Lint & Test](https://github.com/AlienAmigo/bash-sync/actions/workflows/lint.yml/badge.svg)](https://github.com/AlienAmigo/bash-sync/actions/workflows/lint.yml)
+
 Модульная система конфигурации для bash, обеспечивающая синхронизацию настроек между разными компьютерами через Git.
 
 ## 📁 Структура проекта
@@ -11,8 +13,6 @@
 ```
 .
 ├── .bashrc                    # Основной файл конфигурации bash
-│                              # (~/.bashrc_local — локальные настройки в $HOME,
-│                              #  создаётся при установке, не синхронизируется)
 ├── config/                    # Модульная конфигурация
 │   ├── main.sh               # Главный загрузчик
 │   ├── config.sh             # Флаги конфигурации
@@ -34,11 +34,33 @@
 ├── scripts/                   # Скрипты управления
 │   ├── install.sh            # Установка
 │   ├── update.sh             # Обновление
-│   └── uninstall.sh          # Удаление
-├── tests/
+│   ├── uninstall.sh          # Удаление
+│   ├── dev-setup.sh          # Установка инструментов разработки
+│   └── lib-config-dir.sh     # Общая логика путей и миграции ~/config -> ~/.bash-sync
+├── tests/                     # Тесты конфигурации
+│   ├── test_helper.bash      # Общие функции bats (изолированное тестовое окружение)
+│   ├── install.bats          # Bats-тесты install.sh
+│   ├── update.bats           # Bats-тесты update.sh
+│   ├── uninstall.bats        # Bats-тесты uninstall.sh
+│   ├── helpers.bats          # Bats-тесты helpers.sh
+│   ├── aliases.bats          # Bats-тесты алиасов
+│   ├── paths.bats            # Bats-тесты paths.sh
+│   ├── bashrc.bats           # Bats-тесты загрузчика .bashrc
+│   ├── migrate.bats          # Bats-тесты миграции ~/config -> ~/.bash-sync
 │   └── smoke.sh              # Smoke-тест загрузки конфигурации
-└── README.md                 # Эта документация
+├── .github/workflows/         # CI: линт и тесты (GitHub Actions)
+├── .editorconfig              # Настройки форматирования (shfmt)
+├── .gitattributes             # Принудительный LF для текстовых файлов
+├── .pre-commit-config.yaml    # Git-хуки: линт и форматирование до коммита
+├── .gitignore
+├── AGENTS.md                  # Правила разработки для AI-агентов
+├── LICENSE                    # MIT License
+└── readme.md                  # Эта документация
 ```
+
+Локальные настройки `~/.bashrc_local` живут в домашней директории и в репозиторий не входят (см. раздел «Кастомизация»).
+
+При установке (`scripts/install.sh`) содержимое `config/` копируется в `~/.bash-sync` — оттуда конфигурация и загружается. Путь можно переопределить переменной окружения `BASH_SYNC_DIR` (нестандартные установки, тесты).
 
 ## 🚀 Быстрый старт
 
@@ -114,17 +136,23 @@ export CFG_SHOW_LOGO=true      # ASCII-логотип при старте (false
 
 #### `paths.sh`
 
-Базовая точка переопределения — `PROJECTS_ROOT` (задаётся в `.bashrc_local`):
+Пути вычисляются **функциями** от `PROJECTS_ROOT` (позднее связывание). Благодаря этому переопределение `PROJECTS_ROOT` в `.bashrc_local` подхватывается автоматически — алиасы `pro`, `stroybase`, `osmohub`, `mob` всегда ведут в актуальную директорию:
 
 ```bash
-export PROJECTS_ROOT="/d/Project"
+work_root          # $PROJECTS_ROOT
+exercises_root     # $PROJECTS_ROOT/_EX
+marketplace_path   # $PROJECTS_ROOT/stroybase
+osmohub_path       # $PROJECTS_ROOT/stroybase/apps/osmohub
+# и другие...
 ```
 
-Остальные пути (`WORK_ROOT`, `EXERCISES_ROOT`, `MARKETPLACE_PATH` и др.) вычисляются
-из `PROJECTS_ROOT` через функции и пересчитываются повторно после загрузки
-`.bashrc_local`, поэтому локальное переопределение `PROJECTS_ROOT` применяется ко всем
-производным путям. При необходимости в `.bashrc_local` можно переопределить и сами
-функции (`marketplace_path()` и т.д.) — пересчёт подхватит и их.
+При необходимости в `.bashrc_local` можно переопределить и сами функции (`marketplace_path()` и т.д.).
+
+Переопределение в `.bashrc_local`:
+
+```bash
+export PROJECTS_ROOT="/ваш/путь/к/проектам"
+```
 
 #### `aliases.sh`
 
@@ -157,7 +185,9 @@ export PROJECTS_ROOT="$HOME/Projects"          # Linux/Mac
 # или
 export PROJECTS_ROOT="/c/Users/User/Projects"  # Windows
 
-# Git конфигурация
+# Git-идентификация (используется конфигом для проверки и как значения
+# по умолчанию; сами git-настройки задайте отдельно:
+# git config --global user.name / user.email)
 export GIT_USER_NAME="Ваше Имя"
 export GIT_USER_EMAIL="ваш@email.com"
 
@@ -298,18 +328,20 @@ echo "BASH_CONFIG_LOADED: $BASH_CONFIG_LOADED"
 1. Проверьте существование файлов:
 
 ```bash
-ls -la ~/config/
+ls -la ~/.bash-sync/
 ls -la ~/.bashrc_local
 ```
 
 2. Проверьте симлинк (если используете симлинк вместо копирования):
 
 ```bash
-ls -la ~/config
-# При копировании: config — каталог. При симлинке: config -> ~/bash-sync/config
+ls -la ~/.bash-sync
+# При копировании: .bash-sync — каталог. При симлинке: .bash-sync -> ~/bash-sync/config
 ```
 
-3. Включите отладку:
+3. Если конфиг лежит в устаревшем `~/config` — запустите `./scripts/update.sh` для автоматической миграции (см. «Миграция с версии ~/config»).
+
+4. Включите отладку:
 
 ```bash
 export BASH_CONFIG_DEBUG=true
@@ -325,6 +357,34 @@ source ~/.bashrc
 export NO_GIT_PROMPT=1
 ```
 
+## 📦 Миграция с версии ~/config
+
+Раньше конфигурация устанавливалась в `~/config`; теперь — в `~/.bash-sync` (скрытый каталог с именем проекта, без риска коллизий с другими утилитами).
+
+### Автоматическая миграция
+
+`scripts/update.sh` и `scripts/install.sh` переносят конфигурацию автоматически:
+
+- обычный каталог `~/config` переносится (`mv`) в `~/.bash-sync` с сохранением ваших файлов;
+- симлинк `~/config` удаляется (сам симлинк, содержимое цели не трогается);
+- если существуют обе папки, старая `~/config` бэкапится в `~/.bash_backup/migration_<timestamp>/` и удаляется.
+
+Пока миграция не выполнена, `.bashrc` загружает конфиг из `~/config` (fallback) и выводит жёлтое предупреждение — старая установка продолжает работать после `git pull`.
+
+### Если автопроверка отказала
+
+Скрипт отказывается трогать `~/config`, если каталог не похож на конфигурацию bash-sync (нет характерных файлов `main.sh`, `colors.sh`, `aliases.sh`, `helpers.sh`) — это защита от переноса чужих данных. В этом случае:
+
+1. Убедитесь, что в `~/config` нет нужных данных.
+2. Перенесите конфиг вручную:
+
+```bash
+mv ~/config ~/.bash-sync
+# или, если каталог чужой и ненужный — удалите его и запустите update.sh заново
+```
+
+3. Перезагрузите конфигурацию: `source ~/.bashrc` — предупреждение должно исчезнуть.
+
 ## 📝 Миграция со старой системы
 
 Если у вас уже есть настройки:
@@ -333,6 +393,36 @@ export NO_GIT_PROMPT=1
 2. **Перенесите пути** в `config/paths.sh`
 3. **Создайте** `~/.bashrc_local` с машинно-специфичными настройками
 4. **Запустите** `./scripts/install.sh` для установки
+
+## 🧪 Разработка и качество кода
+
+В проекте настроены инструменты качества кода:
+
+| Инструмент | Назначение |
+|---|---|
+| [ShellCheck](https://www.shellcheck.net/) | Статический анализ bash-скриптов |
+| [shfmt](https://github.com/mvdan/sh) | Форматирование (настройки в `.editorconfig`) |
+| [Bats](https://github.com/bats-core/bats-core) | Тесты скриптов install/update/uninstall |
+| [pre-commit](https://pre-commit.com) | Git-хуки: линт и форматирование до коммита |
+
+Всё проверяется автоматически в CI (GitHub Actions) на каждый push и pull request.
+
+### Установка инструментов
+
+```bash
+./scripts/dev-setup.sh   # Linux (в ~/.local/bin, без sudo) и macOS (через Homebrew)
+```
+
+### Полезные команды
+
+```bash
+shellcheck config/*.sh config/os/*.sh scripts/*.sh   # линт скриптов
+shellcheck -s bash .bashrc                           # линт .bashrc
+shfmt -d . .bashrc                                   # проверка форматирования
+shfmt -w . .bashrc                                   # применить форматирование
+bats tests/                                          # запустить тесты
+pre-commit run --all-files                           # все хуки по всем файлам
+```
 
 ## 🤝 Вклад в проект
 

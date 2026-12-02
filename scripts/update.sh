@@ -5,7 +5,6 @@ set -e
 
 # REPO_ROOT (parent of scripts/)
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CONFIG_DIR="$HOME/config"
 
 # Colors
 GREEN='\033[0;32m'
@@ -16,14 +15,25 @@ NC='\033[0m'
 
 echo -e "${GREEN}=== Updating Bash Configuration ===${NC}"
 
-# Check if git repository and pull
+# Общая логика путей и миграции ~/config -> ~/.bash-sync
+# shellcheck source=scripts/lib-config-dir.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-config-dir.sh"
+
+# Check if git repository and pull current branch
 if [ -d "$REPO_DIR/.git" ]; then
-    CURRENT_BRANCH="$(git -C "$REPO_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)"
-    echo -e "${BLUE}Pulling latest changes from git (branch: $CURRENT_BRANCH)...${NC}"
-    (cd "$REPO_DIR" && git pull origin "$CURRENT_BRANCH") || {
-        echo -e "${YELLOW}Warning: Could not pull from git${NC}"
-    }
+    CURRENT_BRANCH="$(git -C "$REPO_DIR" symbolic-ref --short HEAD 2>/dev/null || true)"
+    if [ -n "$CURRENT_BRANCH" ]; then
+        echo -e "${BLUE}Pulling latest changes from git (branch: $CURRENT_BRANCH)...${NC}"
+        git -C "$REPO_DIR" pull origin "$CURRENT_BRANCH" || {
+            echo -e "${YELLOW}Warning: Could not pull from git${NC}"
+        }
+    else
+        echo -e "${YELLOW}Warning: detached HEAD, skipping git pull${NC}"
+    fi
 fi
+
+# Миграция с устаревшего ~/config (до бэкапа и копирования файлов)
+migrate_legacy_config || exit 1
 
 # Backup current config
 BACKUP_DIR="$HOME/.bash_backup/$(date +%Y%m%d_%H%M%S)"
@@ -36,7 +46,7 @@ fi
 
 # Backup config directory
 if [ -d "$CONFIG_DIR" ]; then
-    cp -r "$CONFIG_DIR" "$BACKUP_DIR/config" 2>/dev/null || true
+    cp -r "$CONFIG_DIR" "$BACKUP_DIR/.bash-sync" 2>/dev/null || true
 fi
 
 echo -e "${BLUE}Backup created: $BACKUP_DIR${NC}"

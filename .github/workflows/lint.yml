@@ -1,0 +1,61 @@
+name: Lint & Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck bats
+          sudo curl -sL -o /usr/local/bin/shfmt \
+            https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_linux_amd64
+          sudo chmod +x /usr/local/bin/shfmt
+
+      - name: Syntax check (bash -n)
+        run: |
+          for f in .bashrc config/*.sh config/os/*.sh scripts/*.sh tests/*.sh; do
+            bash -n "$f" || exit 1
+          done
+
+      - name: ShellCheck
+        run: |
+          shellcheck config/*.sh config/os/*.sh scripts/*.sh tests/*.sh
+          shellcheck -s bash .bashrc
+
+      - name: shfmt
+        run: shfmt -d . .bashrc
+
+      - name: Bats tests
+        run: bats tests/
+
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      # shell: bash на Windows — это Git Bash, целевое окружение проекта
+      - name: Install bats
+        shell: bash
+        run: |
+          git clone -q --depth 1 https://github.com/bats-core/bats-core.git "$RUNNER_TEMP/bats"
+          "$RUNNER_TEMP/bats/install.sh" "$HOME/.local"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Bats tests
+        shell: bash
+        run: bats tests/
+
+      - name: Smoke test
+        shell: bash
+        run: bash tests/smoke.sh

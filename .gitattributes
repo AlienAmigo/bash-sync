@@ -1,4 +1,5 @@
-# Shell configuration must use LF line endings everywhere:
-# install.sh copies working-tree files to ~/config, and CRLF breaks
-# bash on Linux/macOS and leaks \r into variables
+# Все текстовые файлы храним и выкатываем с LF: проект — bash-скрипты,
+# которые не запускаются с CRLF (shebang ломается: /usr/bin/env 'bash\r'),
+# install.sh копирует файлы рабочей копии в ~/.bash-sync,
+# и CRLF попадает в переменные и логи
 * text=auto eol=lf

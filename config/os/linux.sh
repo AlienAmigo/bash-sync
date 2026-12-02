@@ -25,6 +25,7 @@ alias fixowner='sudo chown -R $USER:$USER'
 
 # Detect Ubuntu
 if [ -f /etc/lsb-release ]; then
+    # shellcheck source=/dev/null
     source /etc/lsb-release
     if [[ "$DISTRIB_ID" == "Ubuntu" ]]; then
         export IS_UBUNTU=true

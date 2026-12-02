@@ -6,7 +6,7 @@
 # Bash
 alias c='clear'
 alias pro='cd_safe "$PROJECTS_ROOT"'
-alias proex='cd_safe "$EXERCISES_ROOT"'
+alias proex='cd_safe "$(exercises_root)"'
 #alias ls='ls -hF -1 --color=tty --sort=extension' # альтернативный вариант ls
 alias ls='ls -cvA --block-size=K --group-directories-first -1 --color=always'
 alias grep='grep --color=auto'
@@ -24,13 +24,14 @@ alias logo='show_logo'
 # alias vsc='/c/Users/maest/AppData/Local/Programs/Microsoft\ VS\ Code/Code.exe'
 
 # Node.js
+# NB: алиасы не поддерживают позиционные параметры ($@/$*),
+# аргументы дописываются в конец автоматически при вызове
 alias i='npm i'
 alias ci='npm ci'
 alias s='npm start'
 alias sd='npm start deploy'
 alias list='npm list --depth=0'
 alias is='i && s'
-
 
 # Vite
 alias dv='npm run dev'
@@ -61,8 +62,8 @@ alias gcoma='git commit --amend'
 alias agcoma='a && git commit --amend'
 alias gupm='gck master && grbs'
 alias grbm='grb master'
-alias grch='git rm --cached'  # удаляем файл из индекса, оставляя его в рабочем каталоге
-alias grchf='git rm -r --cached'  # удаляем каталог из индекса, оставляя его в рабочем каталоге
+alias grch='git rm --cached'     # удаляем файл из индекса, оставляя его в рабочем каталоге
+alias grchf='git rm -r --cached' # удаляем каталог из индекса, оставляя его в рабочем каталоге
 
 alias gcherry='git cherry -v master && git cherry -v master | wc -l'
 
@@ -71,9 +72,13 @@ alias grba='git rebase --abort'
 
 # PolyTsifra
 # Marketplace
-alias osmohub='cd_safe "$OSMOHUB_PATH"'
-alias stroybase='cd_safe "$MARKETPLACE_PATH"'
-alias gckam='git checkout marketplace_'  # переключаемся на актуальную ветку
+# Пути вычисляются функциями из paths.sh в момент вызова (позднее связывание),
+# поэтому переопределение PROJECTS_ROOT в .bashrc_local подхватывается автоматически
+alias osmohub='cd_safe "$(osmohub_path)"'
+alias stroybase='cd_safe "$(marketplace_path)"'
+# переключаемся на актуальную ветку marketplace_<имя>
+# функция, а не алиас: аргумент подставляется в середину команды
+gckam() { git checkout "marketplace_$1"; }
 alias gckdev='git checkout dev'
 alias osmostart='stroybase && ./start.sh front'
 alias osmorun='stroybase && docker compose exec node npm run dev'
@@ -83,8 +88,8 @@ alias osmoswag='stroybase && docker compose exec app php artisan l5-swagger:gene
 alias osmoseed='stroybase && docker compose exec app php artisan migrate:fresh --seed'
 
 # TSUS Mobile
-alias mob='cd_safe "$TSUS_MOBILE_PATH"'  # папка моблильного приложения ЦУС
-alias mcls='npm cache clean --force && rm -rf node_modules && npm install && npx expo start --clear'  # чистый запуск приложения react native с очисткой кэша и удалением node_modules
+alias mob='cd_safe "$(tsus_mobile_path)"'                                                            # папка моблильного приложения ЦУС
+alias mcls='npm cache clean --force && rm -rf node_modules && npm install && npx expo start --clear' # чистый запуск приложения react native с очисткой кэша и удалением node_modules
 alias mobcls='mob && mcls'
 alias mobs='mob && npx expo start --clear'
 alias mobupd='mob && gf && gpl'

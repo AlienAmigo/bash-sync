@@ -5,18 +5,18 @@
 
 # If not running interactively, don't do anything
 case $- in
-    *i*) ;;
-      *) return;;
+*i*) ;;
+*) return ;;
 esac
 
 # History configuration
-HISTCONTROL=ignoreboth           # Don't save duplicate lines or lines starting with space
-shopt -s histappend              # Append to history file instead of overwriting
-HISTSIZE=1000                    # Number of commands in memory
-HISTFILESIZE=2000                # Number of commands in history file
+HISTCONTROL=ignoreboth # Don't save duplicate lines or lines starting with space
+shopt -s histappend    # Append to history file instead of overwriting
+HISTSIZE=1000          # Number of commands in memory
+HISTFILESIZE=2000      # Number of commands in history file
 
 # Shell behavior
-shopt -s checkwinsize            # Update LINES/COLUMNS after each command
+shopt -s checkwinsize # Update LINES/COLUMNS after each command
 # shopt -s globstar              # Enable ** pattern matching (uncomment if needed)
 
 # Lesspipe for non-text files
@@ -34,7 +34,7 @@ fi
 # Color prompt detection
 color_prompt=
 case "$TERM" in
-    xterm-color|*-256color) color_prompt=yes;;
+xterm-color | *-256color) color_prompt=yes ;;
 esac
 
 # Force color prompt if requested
@@ -56,7 +56,7 @@ unset color_prompt force_color_prompt
 
 # Terminal window title
 case "$TERM" in
-xterm*|rxvt*)
+xterm* | rxvt*)
     PS1="\[\e]0;${debian_chroot:+($debian_chroot)}\u@\h: \w\a\]$PS1"
     ;;
 *)
@@ -69,8 +69,10 @@ esac
 
 # nvm (Node Version Manager) - must load before any Node.js commands
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # Load nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # Load nvm completions
+# shellcheck source=/dev/null
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" # Load nvm
+# shellcheck source=/dev/null
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion" # Load nvm completions
 
 # JetBrains IDE VM options
 ___MY_VMOPTIONS_SHELL_FILE="${HOME}/.jetbrains.vmoptions.sh"
@@ -81,11 +83,13 @@ fi
 
 # Bash completion
 if ! shopt -oq posix; then
-  if [ -f /usr/share/bash-completion/bash_completion ]; then
-    . /usr/share/bash-completion/bash_completion
-  elif [ -f /etc/bash_completion ]; then
-    . /etc/bash_completion
-  fi
+    if [ -f /usr/share/bash-completion/bash_completion ]; then
+        # shellcheck source=/dev/null
+        . /usr/share/bash-completion/bash_completion
+    elif [ -f /etc/bash_completion ]; then
+        # shellcheck source=/dev/null
+        . /etc/bash_completion
+    fi
 fi
 
 # ============================================================================
@@ -105,31 +109,52 @@ export PATH="$PATH:$ANDROID_HOME/platform-tools"
 # ============================================================================
 
 # Check if we're in development mode (config in project folder)
-# Looks for the repo in common locations; dev mode activates only when
-# the shell starts inside the repo directory
-DEV_REPO_DIR=""
-for candidate in "$HOME/bash-sync" "/d/Project/bash-sync"; do
-    if [ -f "$candidate/config/main.sh" ]; then
-        DEV_REPO_DIR="$candidate"
-        break
-    fi
-done
+# Путь к конфигурации репозитория можно задать явно через BASH_SYNC_DEV_DIR;
+# иначе ищем в типовых расположениях. Dev-режим включается только когда
+# shell стартует внутри директории репозитория
+DEV_CONFIG_DIR="${BASH_SYNC_DEV_DIR:-}"
+if [ -z "$DEV_CONFIG_DIR" ]; then
+    for candidate in "$HOME/bash-sync/config" "/d/Project/bash-sync/config"; do
+        if [ -f "$candidate/config/main.sh" ]; then
+            DEV_CONFIG_DIR="$candidate"
+            break
+        fi
+    done
+fi
 
-if [ -n "$DEV_REPO_DIR" ] && [ "$PWD" = "$DEV_REPO_DIR" ]; then
+# Каталог рантайм-конфигурации; переопределяется через env
+# (для тестов и нестандартных установок)
+BASH_SYNC_DIR="${BASH_SYNC_DIR:-$HOME/.bash-sync}"
+if [ -n "$DEV_CONFIG_DIR" ] && [ "$PWD" = "$(dirname "$DEV_CONFIG_DIR")" ]; then
     # Development mode: load from project directory
     export BASH_CONFIG_DEBUG=true
-    export CONFIG_DIR="$DEV_REPO_DIR/config"
+    export CONFIG_DIR="$DEV_CONFIG_DIR"
+    # shellcheck source=/dev/null
     source "$CONFIG_DIR/main.sh"
-    echo -e "${CL_YELLOW}[DEV] Loaded config from: $CONFIG_DIR${CL_RESET}"
+    echo -e "\033[0;33m[DEV] Loaded config from: $DEV_CONFIG_DIR\033[0m"
+
+elif [ -f "$BASH_SYNC_DIR/main.sh" ]; then
+    # Production mode: load from ~/.bash-sync
+    CONFIG_DIR="$BASH_SYNC_DIR"
+    if [ -L "$CONFIG_DIR" ]; then
+        # If it's a symlink, follow it
+        CONFIG_DIR="$(readlink -f "$CONFIG_DIR")"
+    fi
+    # shellcheck source=/dev/null
+    source "$CONFIG_DIR/main.sh"
 
 elif [ -f ~/config/main.sh ]; then
-    # Production mode: load from home directory
+    # Fallback: устаревшее расположение конфигурации (до переезда на ~/.bash-sync).
+    # Грузим как раньше, чтобы старая установка не сломалась после git pull,
+    # но предупреждаем о необходимости миграции
     CONFIG_DIR="$HOME/config"
     if [ -L "$CONFIG_DIR" ]; then
         # If it's a symlink, follow it
         CONFIG_DIR="$(readlink -f "$CONFIG_DIR")"
     fi
+    # shellcheck source=/dev/null
     source "$CONFIG_DIR/main.sh"
+    echo -e "\033[1;33m[WARN] Обнаружен устаревший путь ~/config. Запустите scripts/update.sh из репозитория bash-sync для миграции на ~/.bash-sync\033[0m"
 
 elif [ -f ~/.bash_config ]; then
     # Legacy configuration (backward compatibility)
@@ -186,7 +211,8 @@ if [ -z "${BASH_CONFIG_LOADED:-}" ] || [ "$BASH_CONFIG_LOADED" != "true" ]; then
 
     # Basic path for dircolors
     if [ -x /usr/bin/dircolors ]; then
-        # shellcheck disable=SC2015  # stock Debian/Ubuntu idiom: fall back to default dircolors
+        # SC2015: классическая конструкция из стандартного .bashrc Debian
+        # shellcheck disable=SC2015
         test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
     fi
 fi
@@ -196,7 +222,7 @@ fi
 # ============================================================================
 # Reuse an existing agent; start a new one only if none is running
 if [ -z "$SSH_AUTH_SOCK" ]; then
-    eval "$(ssh-agent -s)" > /dev/null
+    eval "$(ssh-agent -s)" >/dev/null
 fi
 
 # Add keys only if the agent has none loaded yet

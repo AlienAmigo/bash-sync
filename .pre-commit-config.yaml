@@ -1,0 +1,27 @@
+# Pre-commit hooks: https://pre-commit.com
+# Установка: pre-commit install
+# Требуются локально установленные shellcheck и shfmt (см. scripts/dev-setup.sh)
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-merge-conflict
+      - id: check-yaml
+
+  - repo: local
+    hooks:
+      - id: shellcheck
+        name: ShellCheck
+        # ~/.local/bin добавлен в PATH: dev-setup.sh ставит туда бинарники
+        entry: bash -c 'export PATH="$HOME/.local/bin:$PATH"; shellcheck -s bash "$@"' --
+        language: system
+        files: \.sh$|(^|/)\.bashrc$
+      - id: shfmt
+        name: shfmt
+        entry: bash -c 'export PATH="$HOME/.local/bin:$PATH"; shfmt -w "$@"' --
+        language: system
+        files: \.sh$|(^|/)\.bashrc$

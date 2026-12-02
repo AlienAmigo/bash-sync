@@ -16,7 +16,10 @@ NC='\033[0m' # No Color
 echo -e "${GREEN}=== Bash Configuration Installer ===${NC}"
 echo "Setting up modular bash configuration..."
 
-CONFIG_DIR="$HOME/config"
+# Общая логика путей и миграции ~/config -> ~/.bash-sync
+# shellcheck source=scripts/lib-config-dir.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-config-dir.sh"
+
 BACKUP_DIR=""
 
 # Backup existing .bashrc
@@ -26,6 +29,9 @@ if [ -f ~/.bashrc ]; then
     cp ~/.bashrc "$BACKUP_DIR/.bashrc.backup"
     echo -e "${BLUE}Backup created: $BACKUP_DIR/.bashrc.backup${NC}"
 fi
+
+# Миграция с устаревшего ~/config (до создания нового каталога)
+migrate_legacy_config || exit 1
 
 # Create config directory
 mkdir -p "$CONFIG_DIR"
@@ -51,7 +57,7 @@ echo -e "${GREEN}✓ Configuration files copied to $CONFIG_DIR${NC}"
 
 # Create .bashrc_local template if doesn't exist
 if [ ! -f ~/.bashrc_local ]; then
-    cat > ~/.bashrc_local << 'EOF'
+    cat >~/.bashrc_local <<'EOF'
 # ~/.bashrc_local
 # Machine-specific configuration (NOT synced via git)
 
@@ -82,4 +88,6 @@ echo "1. Edit ~/.bashrc_local to set your machine-specific paths"
 echo "2. Reload configuration: source ~/.bashrc"
 echo "3. Test with: paths"
 echo -e "\n${BLUE}Config directory: $CONFIG_DIR${NC}"
-[ -n "$BACKUP_DIR" ] && echo -e "${BLUE}Bashrc backup: $BACKUP_DIR${NC}"
+if [ -n "$BACKUP_DIR" ]; then
+    echo -e "${BLUE}Bashrc backup: $BACKUP_DIR${NC}"
+fi

@@ -18,13 +18,13 @@ _log() {
     timestamp=$(date '+%Y-%m-%d %H:%M:%S')
 
     # В файл (для дебага)
-    echo "[$timestamp] [$level] $message" >> "$LOG_FILE" 2>/dev/null
+    echo "[$timestamp] [$level] $message" >>"$LOG_FILE" 2>/dev/null
 
     # В консоль только если это ошибка или включен debug
     if [[ "$level" == "ERROR" || "${BASH_CONFIG_DEBUG:-false}" == "true" ]]; then
         echo "[$level] $message" >&2
     fi
-  }
+}
 
 # ============================================================================
 # SECTION 2: SAFE SOURCE FUNCTION
@@ -32,7 +32,7 @@ _log() {
 
 _safe_source() {
     local file="$1"
-  	local module="$2"
+    local module="$2"
 
     if [[ -f "$file" && -r "$file" ]]; then
         # shellcheck source=/dev/null
@@ -100,11 +100,6 @@ if [[ -f "$HOME/.bashrc_local" && -r "$HOME/.bashrc_local" ]]; then
     # shellcheck source=/dev/null
     source "$HOME/.bashrc_local"
     _log "LOADED" "bashrc_local"
-
-    # Recompute derived paths: .bashrc_local may override PROJECTS_ROOT
-    # or redefine the *_path functions, so the exported variables
-    # (WORK_ROOT, EXERCISES_ROOT, MARKETPLACE_PATH, ...) must be rebuilt
-    _safe_source "$CONFIG_DIR/paths.sh" "paths (after local overrides)"
 fi
 
 # ============================================================================
@@ -157,6 +152,6 @@ if [[ $- == *i* ]]; then
     if [[ "${CFG_SHOW_LOGO:-true}" == "true" ]] && declare -F show_logo >/dev/null; then
         show_logo
     fi
-    echo -e "\033[0;32m✓ Bash config loaded from: $CONFIG_DIR\033[0m"
+    echo -e "${CL_GREEN}✓ Bash config loaded from: $CONFIG_DIR${CL_RESET}"
     echo -e "  OS: $BASH_CONFIG_OS, Projects: $PROJECTS_ROOT"
 fi

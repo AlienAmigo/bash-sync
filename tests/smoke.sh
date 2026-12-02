@@ -73,10 +73,10 @@ check_no_stderr "load produces no errors on stderr" \
 # --- OS detection ---
 
 case "$OSTYPE" in
-    linux-gnu*)        want_os="linux" ;;
-    darwin*)           want_os="macos" ;;
-    msys|cygwin|win32) want_os="windows" ;;
-    *)                 want_os="unknown" ;;
+linux-gnu*) want_os="linux" ;;
+darwin*) want_os="macos" ;;
+msys | cygwin | win32) want_os="windows" ;;
+*) want_os="unknown" ;;
 esac
 check "OS auto-detection ($OSTYPE)" "$want_os" \
     "source '$MAIN'; echo \$BASH_CONFIG_OS"
@@ -100,17 +100,17 @@ check "git prompt function available (__git_ps1)" "ok" \
 check "default PROJECTS_ROOT falls back to ~/Projects" "$TMP_HOME/Projects" \
     "source '$MAIN'; echo \$PROJECTS_ROOT"
 
-printf 'export PROJECTS_ROOT="/custom/projects"\n' > "$TMP_HOME/.bashrc_local"
+printf 'export PROJECTS_ROOT="/custom/projects"\n' >"$TMP_HOME/.bashrc_local"
 check "local PROJECTS_ROOT override applies" "/custom/projects" \
     "source '$MAIN'; echo \$PROJECTS_ROOT"
-check "derived paths recompute from local override" "/custom/projects/_EX" \
-    "source '$MAIN'; echo \$EXERCISES_ROOT"
-check "project paths recompute too" "/custom/projects/stroybase/apps/osmohub" \
-    "source '$MAIN'; echo \$OSMOHUB_PATH"
+check "derived paths follow local override (late binding)" "/custom/projects/_EX" \
+    "source '$MAIN'; exercises_root"
+check "project paths follow override too" "/custom/projects/stroybase/apps/osmohub" \
+    "source '$MAIN'; osmohub_path"
 
-printf 'marketplace_path() { echo "/special/place"; }\n' > "$TMP_HOME/.bashrc_local"
+printf 'marketplace_path() { echo "/special/place"; }\n' >"$TMP_HOME/.bashrc_local"
 check "path function override in .bashrc_local" "/special/place" \
-    "source '$MAIN'; echo \$MARKETPLACE_PATH"
+    "source '$MAIN'; marketplace_path"
 
 rm -f "$TMP_HOME/.bashrc_local"
 
