@@ -9,13 +9,14 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
-@test "install: создаёт ~/config со всеми модулями" {
+@test "install: создаёт ~/.bash-sync со всеми модулями и не создаёт ~/config" {
     run_script install.sh
-    [ -f "$TEST_HOME/config/main.sh" ]
-    [ -f "$TEST_HOME/config/aliases.sh" ]
-    [ -f "$TEST_HOME/config/os/linux.sh" ]
-    [ -f "$TEST_HOME/config/os/windows.sh" ]
-    [ -f "$TEST_HOME/config/os/macos.sh" ]
+    [ -f "$TEST_HOME/.bash-sync/main.sh" ]
+    [ -f "$TEST_HOME/.bash-sync/aliases.sh" ]
+    [ -f "$TEST_HOME/.bash-sync/os/linux.sh" ]
+    [ -f "$TEST_HOME/.bash-sync/os/windows.sh" ]
+    [ -f "$TEST_HOME/.bash-sync/os/macos.sh" ]
+    [ ! -e "$TEST_HOME/config" ]
 }
 
 @test "install: копирует .bashrc из репозитория" {

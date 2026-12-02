@@ -17,3 +17,11 @@ setup_test_env() {
 run_script() {
     run env HOME="$TEST_HOME" bash "$TEST_REPO/scripts/$1"
 }
+
+# Создаёт «установку старого формата»: ~/config с характерными файлами bash-sync
+# (main.sh + colors.sh + aliases.sh + helpers.sh — маркеры проверки «наш конфиг»)
+make_legacy_config() {
+    mkdir -p "$TEST_HOME/config"
+    touch "$TEST_HOME/config/main.sh" "$TEST_HOME/config/colors.sh" \
+        "$TEST_HOME/config/aliases.sh" "$TEST_HOME/config/helpers.sh"
+}

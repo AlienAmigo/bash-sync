@@ -20,7 +20,10 @@ if [[ ! $REPLY =~ ^[Yy]$ ]]; then
     exit 1
 fi
 
-CONFIG_DIR="$HOME/config"
+# Общая логика путей и проверки «наш конфиг»
+# shellcheck source=scripts/lib-config-dir.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-config-dir.sh"
+
 BACKUP_DIR="$HOME/.bash_backup"
 
 # Find latest backup
@@ -34,12 +37,15 @@ if [ -n "$LATEST_BACKUP" ] && [ -f "$LATEST_BACKUP/.bashrc.backup" ]; then
     echo -e "${GREEN}✓ Restored .bashrc from backup: $LATEST_BACKUP/.bashrc.backup${NC}"
 else
     # Remove config loader from .bashrc (portable sed: macOS vs GNU)
+    # Матчим оба расположения: новое ~/.bash-sync и устаревшее ~/config
     if [ -f ~/.bashrc ]; then
         if [[ "$OSTYPE" == "darwin"* ]]; then
             sed -i '' '/config\/main.sh/d' ~/.bashrc
+            sed -i '' '/\.bash-sync\/main.sh/d' ~/.bashrc
             sed -i '' '/MODULAR CONFIGURATION LOADER/d' ~/.bashrc
         else
             sed -i '/config\/main.sh/d' ~/.bashrc
+            sed -i '/\.bash-sync\/main.sh/d' ~/.bashrc
             sed -i '/MODULAR CONFIGURATION LOADER/d' ~/.bashrc
         fi
         echo -e "${YELLOW}✓ Removed config loader from .bashrc${NC}"
@@ -60,6 +66,21 @@ fi
 if [ -d "$CONFIG_DIR" ]; then
     rm -rf "$CONFIG_DIR"
     echo -e "✓ Removed $CONFIG_DIR"
+fi
+
+# Устаревшее расположение ~/config: удаляем только если это наш конфиг
+if [ -L "$LEGACY_CONFIG_DIR" ]; then
+    # Симлинк удаляем без -r, содержимое цели не трогаем
+    rm "$LEGACY_CONFIG_DIR"
+    echo -e "✓ Removed legacy symlink $LEGACY_CONFIG_DIR"
+elif [ -d "$LEGACY_CONFIG_DIR" ]; then
+    if is_bash_sync_config "$LEGACY_CONFIG_DIR"; then
+        cp -r "$LEGACY_CONFIG_DIR" "$FINAL_BACKUP/legacy-config" 2>/dev/null || true
+        rm -rf "$LEGACY_CONFIG_DIR"
+        echo -e "✓ Removed legacy $LEGACY_CONFIG_DIR (backup: $FINAL_BACKUP/legacy-config)"
+    else
+        echo -e "${YELLOW}$LEGACY_CONFIG_DIR не похож на конфигурацию bash-sync — оставлен без изменений${NC}"
+    fi
 fi
 
 echo -e "\n${RED}✓ Uninstallation complete!${NC}"

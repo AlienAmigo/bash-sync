@@ -5,7 +5,6 @@ set -e
 
 # REPO_ROOT (parent of scripts/)
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CONFIG_DIR="$HOME/config"
 
 # Colors
 GREEN='\033[0;32m'
@@ -15,6 +14,10 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 echo -e "${GREEN}=== Updating Bash Configuration ===${NC}"
+
+# Общая логика путей и миграции ~/config -> ~/.bash-sync
+# shellcheck source=scripts/lib-config-dir.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-config-dir.sh"
 
 # Check if git repository and pull current branch
 if [ -d "$REPO_DIR/.git" ]; then
@@ -29,6 +32,9 @@ if [ -d "$REPO_DIR/.git" ]; then
     fi
 fi
 
+# Миграция с устаревшего ~/config (до бэкапа и копирования файлов)
+migrate_legacy_config || exit 1
+
 # Backup current config
 BACKUP_DIR="$HOME/.bash_backup/$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$BACKUP_DIR"
@@ -40,7 +46,7 @@ fi
 
 # Backup config directory
 if [ -d "$CONFIG_DIR" ]; then
-    cp -r "$CONFIG_DIR" "$BACKUP_DIR/config" 2>/dev/null || true
+    cp -r "$CONFIG_DIR" "$BACKUP_DIR/.bash-sync" 2>/dev/null || true
 fi
 
 echo -e "${BLUE}Backup created: $BACKUP_DIR${NC}"

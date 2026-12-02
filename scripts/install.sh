@@ -16,7 +16,10 @@ NC='\033[0m' # No Color
 echo -e "${GREEN}=== Bash Configuration Installer ===${NC}"
 echo "Setting up modular bash configuration..."
 
-CONFIG_DIR="$HOME/config"
+# Общая логика путей и миграции ~/config -> ~/.bash-sync
+# shellcheck source=scripts/lib-config-dir.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-config-dir.sh"
+
 BACKUP_DIR=""
 
 # Backup existing .bashrc
@@ -26,6 +29,9 @@ if [ -f ~/.bashrc ]; then
     cp ~/.bashrc "$BACKUP_DIR/.bashrc.backup"
     echo -e "${BLUE}Backup created: $BACKUP_DIR/.bashrc.backup${NC}"
 fi
+
+# Миграция с устаревшего ~/config (до создания нового каталога)
+migrate_legacy_config || exit 1
 
 # Create config directory
 mkdir -p "$CONFIG_DIR"
