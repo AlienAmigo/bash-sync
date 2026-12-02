@@ -45,6 +45,7 @@
 ├── docs/                      # Планы и рабочая документация
 ├── .github/workflows/         # CI: линт и тесты (GitHub Actions)
 ├── .editorconfig              # Настройки форматирования (shfmt)
+├── .gitattributes             # Принудительный LF для текстовых файлов
 ├── .pre-commit-config.yaml    # Git-хуки: линт и форматирование до коммита
 ├── .gitignore
 ├── AGENTS.md                  # Правила разработки для AI-агентов
