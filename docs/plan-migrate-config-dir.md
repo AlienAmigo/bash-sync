@@ -38,17 +38,17 @@
 ## Этап 1. Единая константа пути
 
 - [ ] `install.sh`, `update.sh`, `uninstall.sh`: `CONFIG_DIR="$HOME/.bash-sync"`
-- [ ] `.bashrc`: `BASH_SYNC_DIR="${BASH_SYNC_DIR:-$HOME/.bash-sync}"` (переопределяемо через env — для тестов и нестандартных установок)
-- [ ] `helpers.sh` (`edit-config`): использовать переменную вместо хардкода
+- [x] `.bashrc`: `BASH_SYNC_DIR="${BASH_SYNC_DIR:-$HOME/.bash-sync}"` (переопределяемо через env — для тестов и нестандартных установок) — сделано 2026-12-02
+- [x] `helpers.sh` (`edit-config`): использовать переменную вместо хардкода — сделано 2026-12-02
 
 ## Этап 2. `.bashrc` (загрузчик, SECTION 5)
 
 Порядок проверок:
 
-1. **Dev-режим** — определять путь к репо относительно (или обновить хардкод)
-2. **Production (новое)**: `~/.bash-sync/main.sh`
+1. **Dev-режим** — определять путь к репо относительно (или обновить хардкод) — [x]
+2. **Production (новое)**: `~/.bash-sync/main.sh` — [x] (2026-12-02)
 3. **Fallback (старое)**: `~/config/main.sh` — загрузить + жёлтое предупреждение:
-   «Обнаружен устаревший путь ~/config. Запустите ~/bash-sync/scripts/update.sh для миграции на ~/.bash-sync»
+   «Обнаружен устаревший путь ~/config. Запустите ~/bash-sync/scripts/update.sh для миграции на ~/.bash-sync» — [x] (2026-12-02)
 4. Legacy `~/.bash_config` — без изменений
 
 Fallback гарантирует: после `git pull` (новый `.bashrc`) старая установка не сломается молча.

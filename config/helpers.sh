@@ -73,12 +73,15 @@ reload() {
 }
 
 # Function to edit configuration
+# Путь к main.sh берём из CONFIG_DIR (выставляет main.sh при загрузке) —
+# работает и для ~/.bash-sync, и для устаревшего ~/config в переходный период
 edit_config() {
     local editor="${EDITOR:-nano}"
+    local main_sh="${CONFIG_DIR:-$HOME/.bash-sync}/main.sh"
     if [ -f ~/.bashrc_local ]; then
         $editor ~/.bashrc_local
-    elif [ -f ~/config/main.sh ]; then
-        $editor ~/config/main.sh
+    elif [ -f "$main_sh" ]; then
+        $editor "$main_sh"
     else
         $editor ~/.bashrc
     fi

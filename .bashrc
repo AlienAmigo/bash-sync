@@ -111,6 +111,9 @@ export PATH="$PATH:$ANDROID_HOME/platform-tools"
 # Check if we're in development mode (config in project folder)
 # Путь к репозиторию можно переопределить через BASH_SYNC_DEV_DIR
 DEV_CONFIG_DIR="${BASH_SYNC_DEV_DIR:-/d/Project/bash-sync/config}"
+# Каталог рантайм-конфигурации; переопределяется через env
+# (для тестов и нестандартных установок)
+BASH_SYNC_DIR="${BASH_SYNC_DIR:-$HOME/.bash-sync}"
 if [ -f "$DEV_CONFIG_DIR/main.sh" ] && [ "$PWD" = "$(dirname "$DEV_CONFIG_DIR")" ]; then
     # Development mode: load from project directory
     export BASH_CONFIG_DEBUG=true
@@ -119,8 +122,20 @@ if [ -f "$DEV_CONFIG_DIR/main.sh" ] && [ "$PWD" = "$(dirname "$DEV_CONFIG_DIR")"
     source "$DEV_CONFIG_DIR/main.sh"
     echo -e "\033[0;33m[DEV] Loaded config from: $DEV_CONFIG_DIR\033[0m"
 
+elif [ -f "$BASH_SYNC_DIR/main.sh" ]; then
+    # Production mode: load from ~/.bash-sync
+    CONFIG_DIR="$BASH_SYNC_DIR"
+    if [ -L "$CONFIG_DIR" ]; then
+        # If it's a symlink, follow it
+        CONFIG_DIR="$(readlink -f "$CONFIG_DIR")"
+    fi
+    # shellcheck source=/dev/null
+    source "$CONFIG_DIR/main.sh"
+
 elif [ -f ~/config/main.sh ]; then
-    # Production mode: load from home directory
+    # Fallback: устаревшее расположение конфигурации (до переезда на ~/.bash-sync).
+    # Грузим как раньше, чтобы старая установка не сломалась после git pull,
+    # но предупреждаем о необходимости миграции
     CONFIG_DIR="$HOME/config"
     if [ -L "$CONFIG_DIR" ]; then
         # If it's a symlink, follow it
@@ -128,6 +143,7 @@ elif [ -f ~/config/main.sh ]; then
     fi
     # shellcheck source=/dev/null
     source "$CONFIG_DIR/main.sh"
+    echo -e "\033[1;33m[WARN] Обнаружен устаревший путь ~/config. Запустите scripts/update.sh из репозитория bash-sync для миграции на ~/.bash-sync\033[0m"
 
 elif [ -f ~/.bash_config ]; then
     # Legacy configuration (backward compatibility)
