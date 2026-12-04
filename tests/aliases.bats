@@ -7,30 +7,16 @@ setup() {
 # Алиасы раскрываются на этапе разбора команды, поэтому тело теста bats
 # их не видит — прогоняем сценарий в отдельном bash, как в helpers.bats
 
-@test "aliases: stroybase ведёт в PROJECTS_ROOT, заданный после загрузки модулей" {
-    # Воспроизводит порядок main.sh: модули загружены, PROJECTS_ROOT
-    # переопределён позже в .bashrc_local — алиас должен видеть новое значение
-    mkdir -p "$TEST_HOME/projects/stroybase"
-    run bash -c 'shopt -s expand_aliases
-        cd_safe() { cd "$1" || return 1; }
-        source "$1/config/paths.sh"
-        source "$1/config/aliases.sh"
-        PROJECTS_ROOT="$2/projects"
-        stroybase && pwd' _ "$PROJECT_ROOT" "$TEST_HOME"
+@test "aliases: work-алиасы не определены в ядре" {
+    run bash -c 'source "$1/config/aliases.sh"; alias stroybase >/dev/null 2>&1 || echo absent' _ "$PROJECT_ROOT"
     [ "$status" -eq 0 ]
-    [ "$output" = "$TEST_HOME/projects/stroybase" ]
+    [ "$output" = "absent" ]
 }
 
-@test "aliases: mob ведёт в PROJECTS_ROOT, заданный после загрузки модулей" {
-    mkdir -p "$TEST_HOME/projects/mptsus"
-    run bash -c 'shopt -s expand_aliases
-        cd_safe() { cd "$1" || return 1; }
-        source "$1/config/paths.sh"
-        source "$1/config/aliases.sh"
-        PROJECTS_ROOT="$2/projects"
-        mob && pwd' _ "$PROJECT_ROOT" "$TEST_HOME"
+@test "aliases: gupd обновляет через fetch и pull" {
+    run bash -c 'source "$1/config/aliases.sh" && alias gupd' _ "$PROJECT_ROOT"
     [ "$status" -eq 0 ]
-    [ "$output" = "$TEST_HOME/projects/mptsus" ]
+    [ "$output" = "alias gupd='git fetch && git pull'" ]
 }
 
 @test "aliases: edit-config вызывает edit_config" {
