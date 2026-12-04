@@ -37,6 +37,16 @@ setup() {
     grep -q "RESTORED SENTINEL" "$TEST_HOME/.bashrc"
 }
 
+@test "uninstall: не удаляет чужой симлинк ~/config" {
+    mkdir -p "$TEST_HOME/foreign-target"
+    echo "foreign data" >"$TEST_HOME/foreign-target/data.txt"
+    ln -s "$TEST_HOME/foreign-target" "$TEST_HOME/config"
+    run env HOME="$TEST_HOME" bash "$TEST_REPO/scripts/uninstall.sh" <<<"y"
+    [ "$status" -eq 0 ]
+    [ -L "$TEST_HOME/config" ]
+    [ -f "$TEST_HOME/foreign-target/data.txt" ]
+}
+
 @test "uninstall: удаляет и ~/.bash-sync, и legacy ~/config" {
     make_legacy_config
     run env HOME="$TEST_HOME" bash "$TEST_REPO/scripts/uninstall.sh" <<<"y"

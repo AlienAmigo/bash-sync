@@ -108,38 +108,71 @@ export PATH="$PATH:$ANDROID_HOME/platform-tools"
 # SECTION 5: MODULAR CONFIGURATION LOADER
 # ============================================================================
 
+# Разрешает symlink на каталог конфигурации переносимо:
+# BSD/macOS readlink не поддерживает -f, поэтому используем cd + pwd -P.
+_resolve_config_dir() {
+    local dir="$1"
+    if [ -L "$dir" ]; then
+        (cd "$dir" 2>/dev/null && pwd -P) || printf '%s\n' "$dir"
+    else
+        printf '%s\n' "$dir"
+    fi
+}
+
 # Check if we're in development mode (config in project folder)
-# Путь к конфигурации репозитория можно задать явно через BASH_SYNC_DEV_DIR;
-# иначе ищем в типовых расположениях. Dev-режим включается только когда
-# shell стартует внутри директории репозитория
-DEV_CONFIG_DIR="${BASH_SYNC_DEV_DIR:-}"
-if [ -z "$DEV_CONFIG_DIR" ]; then
-    for candidate in "$HOME/bash-sync/config" "/d/Project/bash-sync/config"; do
+# BASH_SYNC_DEV_DIR может указывать как на корень репозитория, так и на config/.
+# Без переменной ищем репозиторий в типовых расположениях. Dev-режим включается,
+# только когда shell стартует внутри директории репозитория (в т.ч. из подкаталогов).
+DEV_CONFIG_DIR=""
+DEV_REPO_DIR=""
+if [ -n "${BASH_SYNC_DEV_DIR:-}" ]; then
+    if [ -f "$BASH_SYNC_DEV_DIR/config/main.sh" ]; then
+        DEV_REPO_DIR="$BASH_SYNC_DEV_DIR"
+        DEV_CONFIG_DIR="$DEV_REPO_DIR/config"
+    elif [ -f "$BASH_SYNC_DEV_DIR/main.sh" ]; then
+        DEV_CONFIG_DIR="$BASH_SYNC_DEV_DIR"
+        DEV_REPO_DIR="$(dirname "$DEV_CONFIG_DIR")"
+    fi
+else
+    for candidate in "$HOME/bash-sync" "$HOME/Projects/bash-sync"; do
         if [ -f "$candidate/config/main.sh" ]; then
-            DEV_CONFIG_DIR="$candidate"
+            DEV_REPO_DIR="$candidate"
+            DEV_CONFIG_DIR="$candidate/config"
             break
         fi
     done
 fi
 
+# Приводим пути к физическим: shell мог стартовать через symlink-путь.
+if [ -n "$DEV_REPO_DIR" ]; then
+    DEV_REPO_DIR="$(cd "$DEV_REPO_DIR" 2>/dev/null && pwd -P)" || DEV_REPO_DIR=""
+fi
+if [ -n "$DEV_CONFIG_DIR" ]; then
+    DEV_CONFIG_DIR="$(cd "$DEV_CONFIG_DIR" 2>/dev/null && pwd -P)" || DEV_CONFIG_DIR=""
+fi
+
+dev_mode=false
+if [ -n "$DEV_CONFIG_DIR" ] && [ -n "$DEV_REPO_DIR" ]; then
+    case "$(pwd -P)/" in
+    "$DEV_REPO_DIR"/*) dev_mode=true ;;
+    esac
+fi
+
 # Каталог рантайм-конфигурации; переопределяется через env
 # (для тестов и нестандартных установок)
 BASH_SYNC_DIR="${BASH_SYNC_DIR:-$HOME/.bash-sync}"
-if [ -n "$DEV_CONFIG_DIR" ] && [ "$PWD" = "$(dirname "$DEV_CONFIG_DIR")" ]; then
+if [ "$dev_mode" = true ]; then
     # Development mode: load from project directory
     export BASH_CONFIG_DEBUG=true
     export CONFIG_DIR="$DEV_CONFIG_DIR"
     # shellcheck source=/dev/null
     source "$CONFIG_DIR/main.sh"
-    echo -e "\033[0;33m[DEV] Loaded config from: $DEV_CONFIG_DIR\033[0m"
+    echo -e "${CL_YELLOW}[DEV] Loaded config from: $DEV_CONFIG_DIR${CL_RESET}"
 
 elif [ -f "$BASH_SYNC_DIR/main.sh" ]; then
     # Production mode: load from ~/.bash-sync
     CONFIG_DIR="$BASH_SYNC_DIR"
-    if [ -L "$CONFIG_DIR" ]; then
-        # If it's a symlink, follow it
-        CONFIG_DIR="$(readlink -f "$CONFIG_DIR")"
-    fi
+    CONFIG_DIR="$(_resolve_config_dir "$CONFIG_DIR")"
     # shellcheck source=/dev/null
     source "$CONFIG_DIR/main.sh"
 
@@ -148,10 +181,7 @@ elif [ -f ~/config/main.sh ]; then
     # Грузим как раньше, чтобы старая установка не сломалась после git pull,
     # но предупреждаем о необходимости миграции
     CONFIG_DIR="$HOME/config"
-    if [ -L "$CONFIG_DIR" ]; then
-        # If it's a symlink, follow it
-        CONFIG_DIR="$(readlink -f "$CONFIG_DIR")"
-    fi
+    CONFIG_DIR="$(_resolve_config_dir "$CONFIG_DIR")"
     # shellcheck source=/dev/null
     source "$CONFIG_DIR/main.sh"
     echo -e "\033[1;33m[WARN] Обнаружен устаревший путь ~/config. Запустите scripts/update.sh из репозитория bash-sync для миграции на ~/.bash-sync\033[0m"
@@ -163,35 +193,19 @@ elif [ -f ~/.bash_config ]; then
     echo -e "\033[0;33m[LEGACY] Using old .bash_config format\033[0m"
 fi
 
+# Служебные переменные и функция нужны только во время выбора конфигурации
+unset dev_mode DEV_CONFIG_DIR DEV_REPO_DIR
+unset -f _resolve_config_dir
+
 # ============================================================================
 # SECTION 6: FINAL PROMPT SETUP (AFTER CONFIG LOAD)
 # ============================================================================
 
-# Build PS1 after config is loaded to use color variables
-# This ensures $CL_* variables are available if colors.sh was loaded
-if [ -n "${BASH_CONFIG_LOADED:-}" ] && [ "$BASH_CONFIG_LOADED" = "true" ]; then
-    # Only setup fancy PS1 if config was loaded successfully
-    SYMBOL_ARROW='▶'
-
-    # Check if color variables are available
-    if [ -n "${CL_RESET:-}" ] && [ -n "${CL_GREEN_BOLD_BRIGHT:-}" ]; then
-        # Build PS1 with colors from config
-        # Git branch in prompt unless disabled via NO_GIT_PROMPT=1 in .bashrc_local
-        # Color codes are wrapped in \[ \] so readline excludes them from the
-        # prompt length calculation (otherwise line wrapping breaks)
-        GIT_PART=""
-        if [ -z "${NO_GIT_PROMPT:-}" ]; then
-            # Single quotes are intentional: __git_ps1 must run at prompt render time
-            # shellcheck disable=SC2016
-            GIT_PART="\[$CL_CYAN_BOLD_BRIGHT\]"'$(__git_ps1)'
-        fi
-
-        PS1_2STRINGS="\[$CL_GREEN_BOLD_BRIGHT\]"'\u'"\[$CL_GREEN_BRIGHT\]"'@\h '"\[$CL_WHITE\]"'\w'"$GIT_PART"
-        PS1_2STRINGS+=$'\n'
-        PS1_2STRINGS+="\[$CL_GREEN\]"'└─ $ '"$SYMBOL_ARROW""\[$CL_WHITE_BRIGHT\]"' '
-
-        PS1=$PS1_2STRINGS
-    fi
+# Prompt собирается модулем config/prompt.sh после загрузки конфига
+# (и после .bashrc_local, чтобы локальное переопределение prompt_build работало).
+# Если модуля нет — остаётся fallback PS1 из SECTION 2.
+if [ "${BASH_CONFIG_LOADED:-}" = "true" ] && declare -F prompt_build >/dev/null; then
+    prompt_build
 fi
 
 # ============================================================================

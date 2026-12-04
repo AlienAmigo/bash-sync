@@ -19,9 +19,21 @@ is_bash_sync_config() {
         [ -f "$dir/helpers.sh" ]
 }
 
+# Разрешает symlink на каталог переносимо (macOS readlink не умеет -f).
+# Печатает физический путь цели или возвращает 1, если цель недоступна.
+resolve_symlink_dir() {
+    local link="$1" target
+    target="$(readlink "$link" 2>/dev/null)" || return 1
+    case "$target" in
+    /*) ;;
+    *) target="$(dirname "$link")/$target" ;;
+    esac
+    (cd "$target" 2>/dev/null && pwd -P)
+}
+
 # Миграция устаревшего ~/config в ~/.bash-sync.
-# Код возврата: 0 — миграция выполнена или не требуется;
-#               1 — каталог не похож на наш конфиг (чужие данные не тронуты)
+# Функция никогда не блокирует установку/обновление: чужие данные не трогаются,
+# а скрипт продолжает работу с новым каталогом.
 migrate_legacy_config() {
     # Нет старого пути — миграция не нужна
     if [ ! -e "$LEGACY_CONFIG_DIR" ] && [ ! -L "$LEGACY_CONFIG_DIR" ]; then
@@ -30,32 +42,54 @@ migrate_legacy_config() {
 
     echo -e "${YELLOW}Обнаружено устаревшее расположение конфигурации: $LEGACY_CONFIG_DIR${NC}"
 
-    # Симлинк: удаляем только сам симлинк (rm без -r), содержимое цели не трогаем
+    # Симлинк: удаляем только если он ведёт на наш конфиг.
+    # Иначе это могут быть чужие dotfiles — оставляем без изменений.
     if [ -L "$LEGACY_CONFIG_DIR" ]; then
-        rm "$LEGACY_CONFIG_DIR"
-        echo -e "${GREEN}✓ Устаревший симлинк удалён: $LEGACY_CONFIG_DIR (содержимое цели не затронуто)${NC}"
+        local target
+        target="$(resolve_symlink_dir "$LEGACY_CONFIG_DIR")" || target=""
+        if [ -n "$target" ] && is_bash_sync_config "$target"; then
+            rm "$LEGACY_CONFIG_DIR"
+            echo -e "${GREEN}✓ Устаревший симлинк удалён: $LEGACY_CONFIG_DIR (содержимое цели не затронуто)${NC}"
+        else
+            echo -e "${YELLOW}$LEGACY_CONFIG_DIR — симлинк не на конфигурацию bash-sync, оставлен без изменений${NC}"
+        fi
         return 0
     fi
 
-    # Чужой каталог не трогаем
+    # Чужой каталог не трогаем, но и установку не прерываем:
+    # новый конфиг будет установлен в ~/.bash-sync.
     if ! is_bash_sync_config "$LEGACY_CONFIG_DIR"; then
-        echo -e "${RED}$LEGACY_CONFIG_DIR не похож на конфигурацию bash-sync.${NC}"
-        echo -e "${RED}Миграция прервана, данные не тронуты — разберитесь с каталогом вручную.${NC}"
-        return 1
+        echo -e "${YELLOW}$LEGACY_CONFIG_DIR не похож на конфигурацию bash-sync — оставлен без изменений${NC}"
+        echo -e "${YELLOW}Установка продолжится в $CONFIG_DIR${NC}"
+        return 0
     fi
 
-    # Существуют обе папки: старую бэкапим и удаляем
+    # Существуют обе папки: старую бэкапим и удаляем.
+    # Если бэкап не удался, каталог остаётся на месте.
     if [ -d "$CONFIG_DIR" ]; then
         local migration_backup
         migration_backup="$HOME/.bash_backup/migration_$(date +%Y%m%d_%H%M%S)"
-        mkdir -p "$migration_backup"
-        cp -r "$LEGACY_CONFIG_DIR" "$migration_backup/config" 2>/dev/null || true
+        if ! mkdir -p "$migration_backup"; then
+            echo -e "${RED}Не удалось создать каталог бэкапа $migration_backup${NC}"
+            echo -e "${YELLOW}Каталог оставлен без изменений, миграция пропущена${NC}"
+            return 0
+        fi
+        if ! cp -r "$LEGACY_CONFIG_DIR" "$migration_backup/config" 2>/dev/null; then
+            echo -e "${RED}Не удалось создать бэкап $LEGACY_CONFIG_DIR в $migration_backup${NC}"
+            echo -e "${YELLOW}Каталог оставлен без изменений, миграция пропущена${NC}"
+            return 0
+        fi
         rm -rf "$LEGACY_CONFIG_DIR"
         echo -e "${GREEN}✓ Устаревший каталог забэкаплен в $migration_backup и удалён${NC}"
         return 0
     fi
 
     # Обычный случай: просто переносим
-    mv "$LEGACY_CONFIG_DIR" "$CONFIG_DIR"
-    echo -e "${GREEN}✓ Конфигурация перенесена: $LEGACY_CONFIG_DIR -> $CONFIG_DIR${NC}"
+    if mv "$LEGACY_CONFIG_DIR" "$CONFIG_DIR" 2>/dev/null; then
+        echo -e "${GREEN}✓ Конфигурация перенесена: $LEGACY_CONFIG_DIR -> $CONFIG_DIR${NC}"
+    else
+        echo -e "${RED}Не удалось перенести $LEGACY_CONFIG_DIR в $CONFIG_DIR${NC}"
+        echo -e "${YELLOW}Каталог оставлен без изменений${NC}"
+    fi
+    return 0
 }

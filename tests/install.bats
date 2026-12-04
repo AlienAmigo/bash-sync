@@ -45,3 +45,12 @@ setup() {
     [ "$status" -eq 0 ]
     grep -q "MY LOCAL SENTINEL" "$TEST_HOME/.bashrc_local"
 }
+
+@test "install: чужой ~/config не блокирует установку" {
+    mkdir -p "$TEST_HOME/config"
+    echo "foreign data" >"$TEST_HOME/config/foreign.txt"
+    run_script install.sh
+    [ "$status" -eq 0 ]
+    [ -f "$TEST_HOME/config/foreign.txt" ]
+    [ -f "$TEST_HOME/.bash-sync/main.sh" ]
+}

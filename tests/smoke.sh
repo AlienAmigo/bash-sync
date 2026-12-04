@@ -28,12 +28,25 @@ report_fail() {
     fail=$((fail + 1))
 }
 
+# run_isolated <script>
+# Runs bash with a minimal environment: only HOME, PATH and TERM are inherited.
+# Это важно: иначе PROJECTS_ROOT и другие переменные из текущей сессии
+# протекают в проверки и smoke начинает врать на машине с загруженным конфигом.
+run_isolated() {
+    local -a env_args=(env -i HOME="$TMP_HOME" PATH="$PATH" TERM="${TERM:-dumb}")
+    # Windows Git Bash и нестандартный TMPDIR: сохраняем только реально заданные
+    # переменные, чтобы не подставлять пустые значения.
+    [ -n "${SYSTEMROOT:-}" ] && env_args+=("SYSTEMROOT=$SYSTEMROOT")
+    [ -n "${TMPDIR:-}" ] && env_args+=("TMPDIR=$TMPDIR")
+    "${env_args[@]}" bash -c "$1"
+}
+
 # check <description> <expected stdout> <script>
 # Runs the script in a clean bash with the fake HOME, compares stdout.
 check() {
     local desc="$1" expected="$2" script="$3"
     local out
-    out="$(HOME="$TMP_HOME" bash -c "$script" 2>/dev/null)"
+    out="$(run_isolated "$script" 2>/dev/null)"
     if [ "$out" = "$expected" ]; then
         report_ok "$desc"
     else
@@ -48,7 +61,7 @@ check() {
 check_no_stderr() {
     local desc="$1" script="$2"
     local err
-    err="$(HOME="$TMP_HOME" bash -c "$script" 2>&1 >/dev/null)"
+    err="$(run_isolated "$script" 2>&1 >/dev/null)"
     if [ -z "$err" ]; then
         report_ok "$desc"
     else
@@ -89,15 +102,35 @@ check "preset BASH_CONFIG_OS is respected" "macos" \
 check "aliases defined (pro, gs)" "ok" \
     "source '$MAIN'; alias pro >/dev/null && alias gs >/dev/null && echo ok"
 
+# Проверяем не только определение, но и исполнение: GNU-флаги ls на macOS
+# раньше проходили этот тест, потому что alias просто существовал.
+check "ls alias runs without errors" "ok" \
+    "shopt -s expand_aliases; source '$MAIN'; eval ls >/dev/null 2>&1 && echo ok"
+
 check "helper functions defined (cd_safe, paths)" "ok" \
     "source '$MAIN'; type cd_safe >/dev/null && type paths >/dev/null && echo ok"
 
 check "git prompt function available (__git_ps1)" "ok" \
     "source '$MAIN'; type __git_ps1 >/dev/null && echo ok"
 
+check "prompt_build defined" "ok" \
+    "source '$MAIN'; type prompt_build >/dev/null && echo ok"
+
+check "prompt_build sets non-empty PS1" "ok" \
+    "source '$MAIN'; prompt_build; [ -n \"\$PS1\" ] && echo ok"
+
+# ANSI-коды должны быть в виде \033 внутри \[ \], а не реальным ESC-байтом,
+# иначе readline ломает перенос длинных строк.
+check "prompt has no raw ANSI escapes" "ok" \
+    "source '$MAIN'; prompt_build; case \"\$PS1\" in *\$'\033'*) echo raw ;; *) echo ok ;; esac"
+
 # --- Paths ---
 
 check "default PROJECTS_ROOT falls back to ~/Projects" "$TMP_HOME/Projects" \
+    "source '$MAIN'; echo \$PROJECTS_ROOT"
+
+# Изоляция: переменная из окружения вызывающего shell не должна протекать внутрь
+PROJECTS_ROOT="/leaked/from/parent" check "inherited PROJECTS_ROOT is ignored" "$TMP_HOME/Projects" \
     "source '$MAIN'; echo \$PROJECTS_ROOT"
 
 printf 'export PROJECTS_ROOT="/custom/projects"\n' >"$TMP_HOME/.bashrc_local"
@@ -105,12 +138,10 @@ check "local PROJECTS_ROOT override applies" "/custom/projects" \
     "source '$MAIN'; echo \$PROJECTS_ROOT"
 check "derived paths follow local override (late binding)" "/custom/projects/_EX" \
     "source '$MAIN'; exercises_root"
-check "project paths follow override too" "/custom/projects/stroybase/apps/osmohub" \
-    "source '$MAIN'; osmohub_path"
 
-printf 'marketplace_path() { echo "/special/place"; }\n' >"$TMP_HOME/.bashrc_local"
+printf 'personal_root() { echo "/special/place"; }\n' >"$TMP_HOME/.bashrc_local"
 check "path function override in .bashrc_local" "/special/place" \
-    "source '$MAIN'; marketplace_path"
+    "source '$MAIN'; personal_root"
 
 rm -f "$TMP_HOME/.bashrc_local"
 

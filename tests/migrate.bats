@@ -35,13 +35,24 @@ setup() {
     [ -f "$TEST_HOME/.bash-sync/main.sh" ]
 }
 
-@test "migrate: чужой ~/config не трогается, скрипт прерывается" {
+@test "migrate: чужой ~/config не трогается, обновление продолжается" {
     mkdir -p "$TEST_HOME/config"
     echo "foreign data" >"$TEST_HOME/config/random.txt"
     run_script update.sh
-    [ "$status" -eq 1 ]
+    [ "$status" -eq 0 ]
     [ -f "$TEST_HOME/config/random.txt" ]
-    [ ! -e "$TEST_HOME/.bash-sync" ]
+    [ -f "$TEST_HOME/.bash-sync/main.sh" ]
+}
+
+@test "migrate: симлинк ~/config на чужой каталог не трогается" {
+    mkdir -p "$TEST_HOME/foreign-target"
+    echo "foreign data" >"$TEST_HOME/foreign-target/data.txt"
+    ln -s "$TEST_HOME/foreign-target" "$TEST_HOME/config"
+    run_script update.sh
+    [ "$status" -eq 0 ]
+    [ -L "$TEST_HOME/config" ]
+    [ -f "$TEST_HOME/foreign-target/data.txt" ]
+    [ -f "$TEST_HOME/.bash-sync/main.sh" ]
 }
 
 @test "migrate: при наличии обеих папок старая бэкапится и удаляется" {

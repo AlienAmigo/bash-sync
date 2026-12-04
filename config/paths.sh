@@ -14,8 +14,3 @@ work_root() { echo "${PROJECTS_ROOT:-$HOME/Projects}"; }
 personal_root() { echo "${PROJECTS_ROOT:-$HOME/Projects}"; }
 exercises_root() { echo "${PROJECTS_ROOT:-$HOME/Projects}/_EX"; }
 learning_root() { exercises_root; }
-
-# Functions for specific paths
-marketplace_path() { echo "$(work_root)/stroybase"; }
-osmohub_path() { echo "$(marketplace_path)/apps/osmohub"; }
-tsus_mobile_path() { echo "$(work_root)/mptsus"; }

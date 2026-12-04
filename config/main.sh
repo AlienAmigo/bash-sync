@@ -87,7 +87,10 @@ fi
 # Phase 4: Git configuration
 _safe_source "$CONFIG_DIR/git.sh" "git-config"
 
-# Phase 5: Aliases (loaded last so they can use all previous configs)
+# Phase 5: Prompt (uses __git_ps1 and CL_* from previous modules)
+_safe_source "$CONFIG_DIR/prompt.sh" "prompt"
+
+# Phase 6: Aliases (loaded last so they can use all previous configs)
 _safe_source "$CONFIG_DIR/aliases.sh" "aliases"
 
 # ============================================================================

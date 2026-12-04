@@ -23,6 +23,7 @@
 │   ├── helpers.sh            # Вспомогательные функции
 │   ├── aliases.sh            # Алиасы команд
 │   ├── git.sh                # Git настройки
+│   ├── prompt.sh             # Сборка PS1 из CFG_PROMPT_*
 │   └── os/                   # OS-specific конфигурации
 │       ├── windows.sh
 │       ├── linux.sh
@@ -30,7 +31,8 @@
 ├── assets/
 │   └── logo.svg               # Логотип для readme (те же цвета, что в терминале)
 ├── docs/
-│   └── roadmap.md             # План исправлений и развития
+│   ├── roadmap.md             # Открытые задачи и план развития
+│   └── plan-personal-layer.md # План личного слоя и синхронизации
 ├── scripts/                   # Скрипты управления
 │   ├── install.sh            # Установка
 │   ├── update.sh             # Обновление
@@ -46,6 +48,7 @@
 │   ├── aliases.bats          # Bats-тесты алиасов
 │   ├── paths.bats            # Bats-тесты paths.sh
 │   ├── bashrc.bats           # Bats-тесты загрузчика .bashrc
+│   ├── prompt.bats           # Bats-тесты сборки PS1
 │   ├── migrate.bats          # Bats-тесты миграции ~/config -> ~/.bash-sync
 │   └── smoke.sh              # Smoke-тест загрузки конфигурации
 ├── .github/workflows/         # CI: линт и тесты (GitHub Actions)
@@ -112,7 +115,8 @@ source ~/.bashrc
    - `paths.sh` - пути к проектам
 3. **OS-specific модули** (автоматически определяется ОС)
 4. **Git конфигурация**
-5. **Алиасы команд**
+5. **Prompt** (`prompt.sh`, использует `__git_ps1` и `CL_*`)
+6. **Алиасы команд**
 
 ### Основные модули
 
@@ -136,17 +140,15 @@ export CFG_SHOW_LOGO=true      # ASCII-логотип при старте (false
 
 #### `paths.sh`
 
-Пути вычисляются **функциями** от `PROJECTS_ROOT` (позднее связывание). Благодаря этому переопределение `PROJECTS_ROOT` в `.bashrc_local` подхватывается автоматически — алиасы `pro`, `stroybase`, `osmohub`, `mob` всегда ведут в актуальную директорию:
+Пути вычисляются **функциями** от `PROJECTS_ROOT` (позднее связывание). Благодаря этому переопределение `PROJECTS_ROOT` в `.bashrc_local` подхватывается автоматически — `pro` и `proex` всегда ведут в актуальную директорию:
 
 ```bash
 work_root          # $PROJECTS_ROOT
 exercises_root     # $PROJECTS_ROOT/_EX
-marketplace_path   # $PROJECTS_ROOT/stroybase
-osmohub_path       # $PROJECTS_ROOT/stroybase/apps/osmohub
-# и другие...
+learning_root      # то же, что exercises_root
 ```
 
-При необходимости в `.bashrc_local` можно переопределить и сами функции (`marketplace_path()` и т.д.).
+Проектные пути лучше держать в личном слое или `.bashrc_local` — ядро должно оставаться универсальным (см. `docs/plan-personal-layer.md`).
 
 Переопределение в `.bashrc_local`:
 
@@ -159,10 +161,9 @@ export PROJECTS_ROOT="/ваш/путь/к/проектам"
 Алиасы для:
 
 - Bash (`c`, `..`, `...`)
-- Git (`gs`, `gp`, `gck`, и т.д.)
+- Git (`gs`, `gp`, `gupd`, `gck`, и т.д.)
 - Node.js (`i`, `s`, `dv`)
 - Docker (`docker-up`, `docker-down`)
-- Проектные команды (`osmohub`, `stroybase`)
 
 #### `helpers.sh`
 
@@ -172,6 +173,11 @@ export PROJECTS_ROOT="/ваш/путь/к/проектам"
 - `paths()` - показывает текущие пути
 - `reload()` - перезагружает конфигурацию
 - `edit-config()` - редактирует конфигурацию
+
+#### `prompt.sh`
+
+Собирает `PS1` из переменных `CFG_PROMPT_*`; по умолчанию вид не меняется.
+Подробности и примеры — в разделе «Настройка prompt».
 
 ## ⚙️ Кастомизация
 
@@ -199,6 +205,52 @@ export NPM_TOKEN="xxxxxx"
 alias mymachine='echo "Это моя личная машина"'
 ```
 
+### Настройка prompt
+
+Prompt собирает `config/prompt.sh`; `.bashrc` вызывает `prompt_build()` после
+загрузки `.bashrc_local`. Вид по умолчанию:
+
+```text
+petr@host ~/Projects/bash-sync/scripts (main)
+└─ $ ▶
+```
+
+Переменные задаются в `~/.bashrc_local`:
+
+| Переменная | По умолчанию | Что делает |
+|---|---|---|
+| `CFG_PROMPT_ENABLED` | `true` | Полностью отключает сборку prompt |
+| `CFG_PROMPT_MULTILINE` | `true` | Две строки или одна |
+| `CFG_PROMPT_SHOW_USER` | `true` | Показывать `\u` |
+| `CFG_PROMPT_SHOW_HOST` | `true` | Показывать `\h` |
+| `CFG_PROMPT_SHOW_PATH` | `true` | Показывать путь |
+| `CFG_PROMPT_PATH_STYLE` | `short` | `\w` (с `~`) или `\W` (только имя каталога) |
+| `CFG_PROMPT_SHOW_GIT` | `true` | Показывать git-ветку |
+| `CFG_PROMPT_SYMBOL` | `▶` | Символ в конце строки |
+| `CFG_PROMPT_SECOND_PREFIX` | `└─ $ ` | Префикс второй строки |
+
+`NO_GIT_PROMPT=1` по-прежнему отключает git-часть и имеет приоритет над
+`CFG_PROMPT_SHOW_GIT`.
+
+Примеры:
+
+```bash
+# Одна строка
+export CFG_PROMPT_MULTILINE=false
+export CFG_PROMPT_SYMBOL='❯'
+
+# Только путь и ветка
+export CFG_PROMPT_SHOW_USER=false
+export CFG_PROMPT_SHOW_HOST=false
+export CFG_PROMPT_SECOND_PREFIX=''
+export CFG_PROMPT_SYMBOL='$'
+
+# Полное переопределение
+prompt_build() {
+    PS1='\[\e[1;32m\]\u\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\] \$ '
+}
+```
+
 ### OS-specific настройки
 
 Система автоматически определяет ОС и загружает соответствующий файл:
@@ -216,6 +268,25 @@ cd ~/bash-sync
 ./scripts/update.sh
 source ~/.bashrc
 ```
+
+### Dev-режим
+
+Если репозиторий лежит в `~/bash-sync` или `~/Projects/bash-sync` и shell стартует
+внутри него (включая подкаталоги), конфигурация загружается прямо из репозитория,
+а не из `~/.bash-sync`. Это удобно при разработке: правки видны после `source ~/.bashrc`
+без `update.sh`.
+
+Нестандартный путь можно задать явно — корнем репозитория или каталогом `config`:
+
+```bash
+export BASH_SYNC_DEV_DIR="$HOME/path/to/bash-sync"
+# или
+export BASH_SYNC_DEV_DIR="$HOME/path/to/bash-sync/config"
+```
+
+Dev-режим не включается, если shell запущен вне репозитория, даже если переменная задана.
+На Windows репозиторий в `D:/Project/bash-sync` подключается через `BASH_SYNC_DEV_DIR`
+в `~/.bashrc_local` — Windows-пути не хардкодятся в `.bashrc`.
 
 ### Резервное копирование и восстановление
 
@@ -263,6 +334,7 @@ proex    # Перейти в папку упражнений
 
 ```bash
 gs       # git status
+gupd     # git fetch && git pull
 gck      # git checkout
 gb       # git branch
 gp       # git push
@@ -279,8 +351,9 @@ docker-restart # Перезапустить контейнеры
 
 ## 📦 Поддерживаемые системы
 
-- **Windows**: Git Bash, Cmder, WSL
-- **Linux**: Ubuntu, Debian, CentOS
+- **Windows**: Git Bash, Cmder (WSL загружается как Linux)
+- **Linux**: Debian/Ubuntu и производные (apt-алиасы); другие дистрибутивы получают
+  базовый конфиг без `apt`-команд
 - **macOS**: Terminal, iTerm2
 
 ## 🔍 Отладка
@@ -292,7 +365,7 @@ bash tests/smoke.sh   # smoke-тест: загрузка, ОС, алиасы, п
 shellcheck .bashrc config/*.sh config/os/*.sh scripts/*.sh tests/*.sh
 ```
 
-Те же проверки запускаются в CI на каждый push в `main` и pull request
+Те же проверки запускаются в CI на каждый push и pull request
 (Ubuntu / macOS / Windows Git Bash).
 
 ### Включение режима отладки
@@ -366,31 +439,30 @@ export NO_GIT_PROMPT=1
 `scripts/update.sh` и `scripts/install.sh` переносят конфигурацию автоматически:
 
 - обычный каталог `~/config` переносится (`mv`) в `~/.bash-sync` с сохранением ваших файлов;
-- симлинк `~/config` удаляется (сам симлинк, содержимое цели не трогается);
-- если существуют обе папки, старая `~/config` бэкапится в `~/.bash_backup/migration_<timestamp>/` и удаляется.
+- симлинк `~/config` удаляется, только если ведёт на конфигурацию bash-sync; симлинк на
+  чужой каталог остаётся без изменений;
+- если существуют обе папки, старая `~/config` бэкапится в `~/.bash_backup/migration_<timestamp>/`
+  и удаляется; если бэкап не удался, каталог остаётся на месте.
 
-Пока миграция не выполнена, `.bashrc` загружает конфиг из `~/config` (fallback) и выводит жёлтое предупреждение — старая установка продолжает работать после `git pull`.
+Пока миграция не выполнена, `.bashrc` загружает конфиг из `~/config` (fallback) и выводит
+жёлтое предупреждение — старая установка продолжает работать после `git pull`.
 
-### Если автопроверка отказала
+### Если `~/config` не похож на bash-sync
 
-Скрипт отказывается трогать `~/config`, если каталог не похож на конфигурацию bash-sync (нет характерных файлов `main.sh`, `colors.sh`, `aliases.sh`, `helpers.sh`) — это защита от переноса чужих данных. В этом случае:
+Скрипт не трогает чужой каталог или симлинк: выводит предупреждение и продолжает
+установку/обновление в `~/.bash-sync`. `~/config` остаётся как есть.
 
-1. Убедитесь, что в `~/config` нет нужных данных.
-2. Перенесите конфиг вручную:
-
-```bash
-mv ~/config ~/.bash-sync
-# или, если каталог чужой и ненужный — удалите его и запустите update.sh заново
-```
-
-3. Перезагрузите конфигурацию: `source ~/.bashrc` — предупреждение должно исчезнуть.
+Если вы уверены, что данные в `~/config` не нужны, перенесите или удалите каталог вручную
+и запустите `update.sh` заново. После этого `source ~/.bashrc` загрузит новый путь.
 
 ## 📝 Миграция со старой системы
 
 Если у вас уже есть настройки:
 
-1. **Перенесите алиасы** из `~/.bash_aliases` в `config/aliases.sh`
-2. **Перенесите пути** в `config/paths.sh`
+1. **Перенесите алиасы** из `~/.bash_aliases` в `~/.bashrc_local` (или в личный
+   оверлей, см. `docs/plan-personal-layer.md`)
+2. **Настройте пути** через `PROJECTS_ROOT` или переопределите функции `*_path`
+   в `~/.bashrc_local`
 3. **Создайте** `~/.bashrc_local` с машинно-специфичными настройками
 4. **Запустите** `./scripts/install.sh` для установки
 
@@ -402,7 +474,7 @@ mv ~/config ~/.bash-sync
 |---|---|
 | [ShellCheck](https://www.shellcheck.net/) | Статический анализ bash-скриптов |
 | [shfmt](https://github.com/mvdan/sh) | Форматирование (настройки в `.editorconfig`) |
-| [Bats](https://github.com/bats-core/bats-core) | Тесты скриптов install/update/uninstall |
+| [Bats](https://github.com/bats-core/bats-core) | Тесты загрузчика, скриптов, алиасов, путей и миграции |
 | [pre-commit](https://pre-commit.com) | Git-хуки: линт и форматирование до коммита |
 
 Всё проверяется автоматически в CI (GitHub Actions) на каждый push и pull request.

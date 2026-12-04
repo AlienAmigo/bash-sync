@@ -12,7 +12,7 @@
 | `shellcheck -s bash .bashrc` | Анализ `.bashrc` как Bash-файла |
 | `shfmt -d . .bashrc` | Проверка форматирования |
 | `shfmt -w . .bashrc` | Автоформатирование |
-| `bats tests/` | Все Bats-тесты (скрипты, загрузчик, миграция) |
+| `bats tests/` | Все Bats-тесты (скрипты, загрузчик, prompt, миграция) |
 | `bash tests/smoke.sh` | Smoke-тест: загрузка конфига, ОС, алиасы, пути |
 | `pre-commit run --all-files` | Все pre-commit проверки по репозиторию |
 | `./scripts/dev-setup.sh` | Установка локальных инструментов разработки |
@@ -50,8 +50,13 @@
 .bashrc                  Точка входа и базовые настройки Bash
 config/main.sh           Загрузчик модулей: порядок подключения определён фазами
 config/config.sh         Управляющие флаги CFG_*
-config/paths.sh          Пути: функции от PROJECTS_ROOT (позднее связывание)
+config/colors.sh         Цветовые переменные CL_*
+config/logo.sh           Приветственный ASCII-логотип
+config/messages.sh       Тексты сообщений MSG_*
 config/helpers.sh        Вспомогательные функции
+config/paths.sh          Пути: функции от PROJECTS_ROOT (позднее связывание)
+config/git.sh            Git-настройки, completion и fallback __git_ps1
+config/prompt.sh         Сборка PS1 из CFG_PROMPT_* (вызывается после .bashrc_local)
 config/aliases.sh        Алиасы; загружаются после остальных модулей
 config/os/               Настройки Linux, macOS и Windows
 scripts/                 install.sh, update.sh, uninstall.sh, dev-setup.sh
@@ -71,8 +76,9 @@ docs/                    Планы и рабочая документация
 - Цвета — только через переменные `CL_*` из `config/colors.sh`; в `config/`-модулях не хардкодить ANSI-коды. (Исключение, существующее исторически: `scripts/*.sh` используют локальные `RED`/`GREEN`/... — при правках сохранять этот стиль.)
 - Тексты сообщений — через переменные `MSG_*` из `config/messages.sh`.
 - Переходы по директориям — через `cd_safe()` из `config/helpers.sh`, а не голый `cd` в алиасах.
-- Порядок загрузки модулей задан в `config/main.sh` (config → colors → logo → messages → helpers → paths → os/* → git → aliases → `.bashrc_local`). Новый модуль добавлять через `_safe_source` в соответствующую фазу; алиасы грузятся последними, т.к. используют всё предыдущее.
-- Пути в `config/paths.sh` — только **функции** (`work_root`, `marketplace_path`, ...), вычисляемые от `PROJECTS_ROOT` в момент вызова (позднее связывание). Экспортируемые переменные (`WORK_ROOT` и т.п.) не создаются: они вычислялись бы до `.bashrc_local` и не видели бы локальный `PROJECTS_ROOT`. Машинно-специфичные переопределения делать через `PROJECTS_ROOT` или переопределение функций `*_path` в `.bashrc_local`.
+- Порядок загрузки модулей задан в `config/main.sh` (config → colors → logo → messages → helpers → paths → os/* → git → prompt → aliases → `.bashrc_local`). Новый модуль добавлять через `_safe_source` в соответствующую фазу; алиасы грузятся последними, т.к. используют всё предыдущее.
+- Prompt собирается функцией `prompt_build()` из `config/prompt.sh`; `.bashrc` вызывает её после `.bashrc_local`, чтобы локальное переопределение функции работало. ANSI-коды в PS1 обязательно оборачивать в `\[ \]`.
+- Пути в `config/paths.sh` — только **функции** (`work_root`, `exercises_root`, ...), вычисляемые от `PROJECTS_ROOT` в момент вызова (позднее связывание). Экспортируемые переменные (`WORK_ROOT` и т.п.) не создаются: они вычислялись бы до `.bashrc_local` и не видели бы локальный `PROJECTS_ROOT`. Машинно-специфичные переопределения делать через `PROJECTS_ROOT` или переопределение функций `*_path` в `.bashrc_local`.
 - OS-специфичное — только в `config/os/{windows,linux,macos}.sh`; определение ОС — через `$OSTYPE` / `BASH_CONFIG_OS`, не дублировать логику.
 - Внутренние служебные функции в `main.sh` именуются с подчёркивания (`_log`, `_safe_source`) и удаляются через `unset -f` после загрузки, чтобы не засорять namespace.
 - Форматирование выполняйте только через `shfmt`. Настройки заданы в `.editorconfig`: отступ 4 пробела для shell-файлов и 2 пробела для Markdown/YAML.

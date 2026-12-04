@@ -62,29 +62,42 @@ fi
 # Create final backup before removal
 FINAL_BACKUP="$BACKUP_DIR/uninstall_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$FINAL_BACKUP"
+config_backed_up=false
 if [ -d "$CONFIG_DIR" ]; then
-    cp -r "$CONFIG_DIR" "$FINAL_BACKUP/" 2>/dev/null || true
+    if cp -r "$CONFIG_DIR" "$FINAL_BACKUP/" 2>/dev/null; then
+        config_backed_up=true
+    else
+        echo -e "${RED}Не удалось создать бэкап $CONFIG_DIR — каталог оставлен на месте${NC}"
+    fi
 fi
 if [ -f ~/.bashrc_local ]; then
     cp ~/.bashrc_local "$FINAL_BACKUP/" 2>/dev/null || true
 fi
 
-# Remove config directory
-if [ -d "$CONFIG_DIR" ]; then
+# Remove config directory only after a successful backup
+if [ "$config_backed_up" = true ]; then
     rm -rf "$CONFIG_DIR"
     echo -e "✓ Removed $CONFIG_DIR"
 fi
 
 # Устаревшее расположение ~/config: удаляем только если это наш конфиг
 if [ -L "$LEGACY_CONFIG_DIR" ]; then
-    # Симлинк удаляем без -r, содержимое цели не трогаем
-    rm "$LEGACY_CONFIG_DIR"
-    echo -e "✓ Removed legacy symlink $LEGACY_CONFIG_DIR"
+    legacy_target="$(resolve_symlink_dir "$LEGACY_CONFIG_DIR")" || legacy_target=""
+    if [ -n "$legacy_target" ] && is_bash_sync_config "$legacy_target"; then
+        # Симлинк удаляем без -r, содержимое цели не трогаем
+        rm "$LEGACY_CONFIG_DIR"
+        echo -e "✓ Removed legacy symlink $LEGACY_CONFIG_DIR"
+    else
+        echo -e "${YELLOW}$LEGACY_CONFIG_DIR — симлинк не на конфигурацию bash-sync, оставлен без изменений${NC}"
+    fi
 elif [ -d "$LEGACY_CONFIG_DIR" ]; then
     if is_bash_sync_config "$LEGACY_CONFIG_DIR"; then
-        cp -r "$LEGACY_CONFIG_DIR" "$FINAL_BACKUP/legacy-config" 2>/dev/null || true
-        rm -rf "$LEGACY_CONFIG_DIR"
-        echo -e "✓ Removed legacy $LEGACY_CONFIG_DIR (backup: $FINAL_BACKUP/legacy-config)"
+        if cp -r "$LEGACY_CONFIG_DIR" "$FINAL_BACKUP/legacy-config" 2>/dev/null; then
+            rm -rf "$LEGACY_CONFIG_DIR"
+            echo -e "✓ Removed legacy $LEGACY_CONFIG_DIR (backup: $FINAL_BACKUP/legacy-config)"
+        else
+            echo -e "${RED}Не удалось создать бэкап $LEGACY_CONFIG_DIR — каталог оставлен на месте${NC}"
+        fi
     else
         echo -e "${YELLOW}$LEGACY_CONFIG_DIR не похож на конфигурацию bash-sync — оставлен без изменений${NC}"
     fi

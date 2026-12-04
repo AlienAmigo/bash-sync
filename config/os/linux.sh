@@ -1,9 +1,11 @@
 #!/bin/bash
 # Linux-specific configuration
 
-# System commands
-alias update='sudo apt update && sudo apt upgrade -y'
-alias cleanup='sudo apt autoremove -y && sudo apt autoclean'
+# System commands (только для Debian/Ubuntu и производных с apt)
+if command -v apt >/dev/null 2>&1; then
+    alias update='sudo apt update && sudo apt upgrade -y'
+    alias cleanup='sudo apt autoremove -y && sudo apt autoclean'
+fi
 
 # System info
 alias disks='df -h'
@@ -15,9 +17,11 @@ alias stop='sudo systemctl stop'
 alias restart='sudo systemctl restart'
 alias status='sudo systemctl status'
 
-# Package management
-alias search='apt search'
-alias show='apt show'
+# Package management (только при наличии apt; на Fedora/CentOS этих алиасов нет)
+if command -v apt >/dev/null 2>&1; then
+    alias search='apt search'
+    alias show='apt show'
+fi
 
 # Permissions
 alias fixperm='sudo chmod -R 755'

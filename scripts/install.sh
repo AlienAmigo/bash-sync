@@ -30,8 +30,9 @@ if [ -f ~/.bashrc ]; then
     echo -e "${BLUE}Backup created: $BACKUP_DIR/.bashrc.backup${NC}"
 fi
 
-# Миграция с устаревшего ~/config (до создания нового каталога)
-migrate_legacy_config || exit 1
+# Миграция с устаревшего ~/config (до создания нового каталога).
+# Чужой ~/config не блокирует установку: функция только предупреждает.
+migrate_legacy_config
 
 # Create config directory
 mkdir -p "$CONFIG_DIR"
@@ -69,6 +70,17 @@ if [ ! -f ~/.bashrc_local ]; then
 # Git configuration
 # export GIT_USER_NAME="Your Name"
 # export GIT_USER_EMAIL="your.email@example.com"
+
+# Prompt (см. config/prompt.sh и раздел «Настройка prompt» в readme)
+# export CFG_PROMPT_MULTILINE=false
+# export CFG_PROMPT_SYMBOL='❯'
+# export CFG_PROMPT_SHOW_USER=false
+# export CFG_PROMPT_SHOW_HOST=false
+# export CFG_PROMPT_SECOND_PREFIX=''
+# export CFG_PROMPT_PATH_STYLE=basename
+# export NO_GIT_PROMPT=1
+# Полное переопределение:
+# prompt_build() { PS1='\u@\h:\w\$ '; }
 
 # Local aliases
 # alias mymachine='echo "This is my personal machine"'
