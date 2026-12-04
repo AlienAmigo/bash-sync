@@ -31,12 +31,8 @@
 ├── assets/
 │   └── logo.svg               # Логотип для readme (те же цвета, что в терминале)
 ├── docs/
-│   ├── roadmap.md             # План исправлений и развития
-│   ├── plan-migrate-config-dir.md  # План миграции ~/config -> ~/.bash-sync
-│   ├── plan-personal-layer.md      # План личного слоя и синхронизации
-│   ├── plan-prompt-config.md       # План настраиваемого prompt
-│   ├── review-code-and-plans.md    # Ревью кода и выполненных планов
-│   └── review-documentation.md     # Аудит актуальности документации
+│   ├── roadmap.md             # Открытые задачи и план развития
+│   └── plan-personal-layer.md # План личного слоя и синхронизации
 ├── scripts/                   # Скрипты управления
 │   ├── install.sh            # Установка
 │   ├── update.sh             # Обновление
@@ -52,6 +48,7 @@
 │   ├── aliases.bats          # Bats-тесты алиасов
 │   ├── paths.bats            # Bats-тесты paths.sh
 │   ├── bashrc.bats           # Bats-тесты загрузчика .bashrc
+│   ├── prompt.bats           # Bats-тесты сборки PS1
 │   ├── migrate.bats          # Bats-тесты миграции ~/config -> ~/.bash-sync
 │   └── smoke.sh              # Smoke-тест загрузки конфигурации
 ├── .github/workflows/         # CI: линт и тесты (GitHub Actions)
@@ -143,17 +140,15 @@ export CFG_SHOW_LOGO=true      # ASCII-логотип при старте (false
 
 #### `paths.sh`
 
-Пути вычисляются **функциями** от `PROJECTS_ROOT` (позднее связывание). Благодаря этому переопределение `PROJECTS_ROOT` в `.bashrc_local` подхватывается автоматически — алиасы `pro`, `stroybase`, `osmohub`, `mob` всегда ведут в актуальную директорию:
+Пути вычисляются **функциями** от `PROJECTS_ROOT` (позднее связывание). Благодаря этому переопределение `PROJECTS_ROOT` в `.bashrc_local` подхватывается автоматически — `pro` и `proex` всегда ведут в актуальную директорию:
 
 ```bash
 work_root          # $PROJECTS_ROOT
 exercises_root     # $PROJECTS_ROOT/_EX
-marketplace_path   # $PROJECTS_ROOT/stroybase
-osmohub_path       # $PROJECTS_ROOT/stroybase/apps/osmohub
-# и другие...
+learning_root      # то же, что exercises_root
 ```
 
-При необходимости в `.bashrc_local` можно переопределить и сами функции (`marketplace_path()` и т.д.).
+Проектные пути лучше держать в личном слое или `.bashrc_local` — ядро должно оставаться универсальным (см. `docs/plan-personal-layer.md`).
 
 Переопределение в `.bashrc_local`:
 
@@ -166,10 +161,9 @@ export PROJECTS_ROOT="/ваш/путь/к/проектам"
 Алиасы для:
 
 - Bash (`c`, `..`, `...`)
-- Git (`gs`, `gp`, `gck`, и т.д.)
+- Git (`gs`, `gp`, `gupd`, `gck`, и т.д.)
 - Node.js (`i`, `s`, `dv`)
 - Docker (`docker-up`, `docker-down`)
-- Проектные команды (`osmohub`, `stroybase`)
 
 #### `helpers.sh`
 
@@ -340,6 +334,7 @@ proex    # Перейти в папку упражнений
 
 ```bash
 gs       # git status
+gupd     # git fetch && git pull
 gck      # git checkout
 gb       # git branch
 gp       # git push

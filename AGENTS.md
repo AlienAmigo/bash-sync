@@ -12,7 +12,7 @@
 | `shellcheck -s bash .bashrc` | Анализ `.bashrc` как Bash-файла |
 | `shfmt -d . .bashrc` | Проверка форматирования |
 | `shfmt -w . .bashrc` | Автоформатирование |
-| `bats tests/` | Все Bats-тесты (скрипты, загрузчик, миграция) |
+| `bats tests/` | Все Bats-тесты (скрипты, загрузчик, prompt, миграция) |
 | `bash tests/smoke.sh` | Smoke-тест: загрузка конфига, ОС, алиасы, пути |
 | `pre-commit run --all-files` | Все pre-commit проверки по репозиторию |
 | `./scripts/dev-setup.sh` | Установка локальных инструментов разработки |

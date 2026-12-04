@@ -2,19 +2,23 @@
 
 Дата: 2026-12-03
 Статус: согласовано направление — отдельный приватный оверлей-репозиторий.
+Часть работы выполнена 2026-12-04: рабочие алиасы удалены из ядра.
 Цель: публичный `bash-sync` остаётся чистым ядром для GitHub, личные алиасы и рабочие
 настройки синхронизируются между машинами через приватный Git-репозиторий.
 
 ## 1. Проблема
 
-Сейчас в публичных модулях лежит рабочая специфика:
+В публичных модулях остаётся рабочая специфика:
 
-- `config/aliases.sh:73-105` — `stroybase`, `osmohub`, `mptsus`, docker/composer-команды;
-- `config/paths.sh:18-21` — `marketplace_path`, `osmohub_path`, `tsus_mobile_path`;
-- `.bashrc:102-105` — `ANDROID_HOME` и Android SDK;
-- `config/git.sh:5-6` — дефолтные имя/email.
+- `config/paths.sh` — `marketplace_path`, `osmohub_path`, `tsus_mobile_path`;
+- `.bashrc` — `ANDROID_HOME`, JetBrains, nvm;
+- `config/git.sh` — дефолтные имя/email.
 
-Из-за этого репозиторий нельзя показать на GitHub и использовать как шаблон: чужому
+Рабочие алиасы (`osmohub`, `stroybase`, `mob*`, Laravel/docker-команды) уже удалены
+из `config/aliases.sh`; при необходимости их можно восстановить из истории Git
+(`git show d70f386:config/aliases.sh`) и перенести в приватный оверлей.
+
+Из-за оставшейся специфики репозиторий нельзя полностью использовать как шаблон: чужому
 пользователю не нужны ваши проекты, а вам нужно синхронизировать их между машинами.
 `~/.bashrc_local` не подходит для синхронизации, потому что он машинно-специфичен
 (`PROJECTS_ROOT`, токены, локальные пути).
@@ -43,7 +47,7 @@ config/
 ├── messages.sh
 ├── helpers.sh
 ├── paths.sh         # только универсальные пути
-├── prompt.sh        # новый модуль, см. plan-prompt-config.md
+├── prompt.sh        # настройка prompt (config/prompt.sh)
 ├── git.sh           # универсальные git-настройки
 ├── aliases.sh       # только универсальные алиасы
 └── os/
@@ -127,13 +131,15 @@ tsus_mobile_path() { echo "$(work_root)/mptsus"; }
 - node/npm/vite — если считаем универсальными;
 - docker: `docker-up`, `docker-down`, `docker-restart` — если оставляем.
 
-Перенести в оверлей:
+Уже удалено из ядра (2026-12-04):
 
 - `osmohub`, `stroybase`, `gckam`, `gckdev`, `osmostart`, `osmorun`, `osmoser`,
   `osmobook`, `osmoswag`, `osmoseed`;
 - `mob`, `mcls`, `mobcls`, `mobs`, `mobupd`;
-- `docker-migrate`, `composer-install`, `migrate-fresh`;
-- все алиасы, где встречаются названия ваших проектов.
+- `docker-migrate`, `composer-install`, `migrate-fresh`, `docker-stop`.
+
+При создании приватного репозитория эти алиасы нужно восстановить из истории Git
+(`git show d70f386:config/aliases.sh`) и перенести в `bash-sync-user/aliases.sh`.
 
 ### `config/git.sh`
 
@@ -222,10 +228,10 @@ edit-core    # ~/.bash-sync (ядро)
 2. Клонировать в `~/.bash-sync-user`.
 3. Перенести в него:
    - `marketplace_path`, `osmohub_path`, `tsus_mobile_path`;
-   - рабочие и личные алиасы;
+   - рабочие и личные алиасы (восстановить из истории Git, если нужно);
    - при необходимости `GIT_USER_NAME`/`GIT_USER_EMAIL`;
    - настройки prompt.
-4. Удалить перенесённое из `config/` публичного репозитория.
+4. Удалить из `config/` оставшуюся специфику (алиасы уже удалены, пути и `.bashrc` — ещё нет).
 5. Оставить в `~/.bashrc_local` только `PROJECTS_ROOT`, токены и машинные особенности.
 6. Запустить `scripts/update.sh` на каждой машине.
 7. Проверить: `paths`, `bshtest`, рабочие алиасы, prompt.
@@ -253,7 +259,7 @@ edit-core    # ~/.bash-sync (ядро)
 
 1. Добавить загрузку `BASH_SYNC_USER_DIR` и тесты (без переноса алиасов — только каркас).
 2. Создать `examples/user-overlay/` и документацию.
-3. Перенести work-специфику из `config/paths.sh` и `config/aliases.sh`.
+3. Перенести work-специфику из `config/paths.sh` и `.bashrc` (алиасы уже удалены).
 4. Добавить `--user-repo`, обновление и защиту в скриптах.
 5. Обновить README/AGENTS.
 6. Проверить на двух машинах: Linux и Windows Git Bash (или macOS).
