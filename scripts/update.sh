@@ -32,8 +32,9 @@ if [ -d "$REPO_DIR/.git" ]; then
     fi
 fi
 
-# Миграция с устаревшего ~/config (до бэкапа и копирования файлов)
-migrate_legacy_config || exit 1
+# Миграция с устаревшего ~/config (до бэкапа и копирования файлов).
+# Чужой ~/config не блокирует обновление: функция только предупреждает.
+migrate_legacy_config
 
 # Backup current config
 BACKUP_DIR="$HOME/.bash_backup/$(date +%Y%m%d_%H%M%S)"
@@ -54,6 +55,9 @@ echo -e "${BLUE}Backup created: $BACKUP_DIR${NC}"
 # Update config files
 echo -e "\n${BLUE}Updating configuration files...${NC}"
 if [ -d "$REPO_DIR/config" ]; then
+    # Каталог может отсутствовать, если update запускают до install
+    # или после ручного удаления ~/.bash-sync.
+    mkdir -p "$CONFIG_DIR"
     cp -r "$REPO_DIR/config/." "$CONFIG_DIR/" 2>/dev/null || {
         echo -e "${YELLOW}Warning: Could not update all config files${NC}"
     }

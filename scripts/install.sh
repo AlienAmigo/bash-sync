@@ -30,8 +30,9 @@ if [ -f ~/.bashrc ]; then
     echo -e "${BLUE}Backup created: $BACKUP_DIR/.bashrc.backup${NC}"
 fi
 
-# Миграция с устаревшего ~/config (до создания нового каталога)
-migrate_legacy_config || exit 1
+# Миграция с устаревшего ~/config (до создания нового каталога).
+# Чужой ~/config не блокирует установку: функция только предупреждает.
+migrate_legacy_config
 
 # Create config directory
 mkdir -p "$CONFIG_DIR"
