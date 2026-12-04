@@ -138,12 +138,10 @@ check "local PROJECTS_ROOT override applies" "/custom/projects" \
     "source '$MAIN'; echo \$PROJECTS_ROOT"
 check "derived paths follow local override (late binding)" "/custom/projects/_EX" \
     "source '$MAIN'; exercises_root"
-check "project paths follow override too" "/custom/projects/stroybase/apps/osmohub" \
-    "source '$MAIN'; osmohub_path"
 
-printf 'marketplace_path() { echo "/special/place"; }\n' >"$TMP_HOME/.bashrc_local"
+printf 'personal_root() { echo "/special/place"; }\n' >"$TMP_HOME/.bashrc_local"
 check "path function override in .bashrc_local" "/special/place" \
-    "source '$MAIN'; marketplace_path"
+    "source '$MAIN'; personal_root"
 
 rm -f "$TMP_HOME/.bashrc_local"
 

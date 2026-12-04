@@ -10,13 +10,13 @@
 
 В публичных модулях остаётся рабочая специфика:
 
-- `config/paths.sh` — `marketplace_path`, `osmohub_path`, `tsus_mobile_path`;
 - `.bashrc` — `ANDROID_HOME`, JetBrains, nvm;
 - `config/git.sh` — дефолтные имя/email.
 
-Рабочие алиасы (`osmohub`, `stroybase`, `mob*`, Laravel/docker-команды) уже удалены
-из `config/aliases.sh`; при необходимости их можно восстановить из истории Git
-(`git show d70f386:config/aliases.sh`) и перенести в приватный оверлей.
+Рабочие алиасы (`osmohub`, `stroybase`, `mob*`, Laravel/docker-команды) и проектные
+функции путей (`marketplace_path`, `osmohub_path`, `tsus_mobile_path`) уже удалены
+из ядра; при необходимости их можно восстановить из истории Git и перенести
+в приватный оверлей.
 
 Из-за оставшейся специфики репозиторий нельзя полностью использовать как шаблон: чужому
 пользователю не нужны ваши проекты, а вам нужно синхронизировать их между машинами.
@@ -114,13 +114,16 @@ exercises_root() { echo "$(work_root)/_EX"; }
 learning_root() { exercises_root; }
 ```
 
-Перенести в оверлей:
+Уже удалено из ядра (2026-12-04):
 
 ```bash
 marketplace_path() { echo "$(work_root)/stroybase"; }
 osmohub_path() { echo "$(marketplace_path)/apps/osmohub"; }
 tsus_mobile_path() { echo "$(work_root)/mptsus"; }
 ```
+
+При создании приватного оверлея эти функции можно восстановить из истории Git
+(`git log -S marketplace_path -- config/paths.sh`) и перенести в `paths.sh` оверлея.
 
 ### `config/aliases.sh`
 
@@ -227,11 +230,10 @@ edit-core    # ~/.bash-sync (ядро)
 1. Создать приватный репозиторий `bash-sync-user` на GitHub/GitLab.
 2. Клонировать в `~/.bash-sync-user`.
 3. Перенести в него:
-   - `marketplace_path`, `osmohub_path`, `tsus_mobile_path`;
-   - рабочие и личные алиасы (восстановить из истории Git, если нужно);
+   - рабочие и личные алиасы и функции путей (восстановить из истории Git, если нужно);
    - при необходимости `GIT_USER_NAME`/`GIT_USER_EMAIL`;
    - настройки prompt.
-4. Удалить из `config/` оставшуюся специфику (алиасы уже удалены, пути и `.bashrc` — ещё нет).
+4. Удалить из `config/` оставшуюся специфику (алиасы и пути уже удалены, `.bashrc` — ещё нет).
 5. Оставить в `~/.bashrc_local` только `PROJECTS_ROOT`, токены и машинные особенности.
 6. Запустить `scripts/update.sh` на каждой машине.
 7. Проверить: `paths`, `bshtest`, рабочие алиасы, prompt.
@@ -259,7 +261,7 @@ edit-core    # ~/.bash-sync (ядро)
 
 1. Добавить загрузку `BASH_SYNC_USER_DIR` и тесты (без переноса алиасов — только каркас).
 2. Создать `examples/user-overlay/` и документацию.
-3. Перенести work-специфику из `config/paths.sh` и `.bashrc` (алиасы уже удалены).
+3. Перенести work-специфику из `.bashrc` (алиасы и пути уже удалены).
 4. Добавить `--user-repo`, обновление и защиту в скриптах.
 5. Обновить README/AGENTS.
 6. Проверить на двух машинах: Linux и Windows Git Bash (или macOS).

@@ -16,6 +16,8 @@
 - миграция `~/config` → `~/.bash-sync` не блокируется чужим каталогом и не удаляет
   данные при неудачном бэкапе;
 - из ядра удалены рабочие алиасы (`osmohub`, `stroybase`, `mob*`, Laravel/docker-команды);
+- из `config/paths.sh` удалены проектные функции `marketplace_path`, `osmohub_path`,
+  `tsus_mobile_path`;
 - удалён проблемный `docker-stop`.
 
 ## P1 — соответствие собственным правилам
@@ -36,12 +38,11 @@
 Что уже сделано:
 
 - рабочие алиасы удалены из `config/aliases.sh`;
+- проектные функции путей удалены из `config/paths.sh`;
 - удалён `docker-stop`.
 
 Что осталось:
 
-- перенести в личный слой проектные функции `marketplace_path`, `osmohub_path`,
-  `tsus_mobile_path` из `config/paths.sh`;
 - убрать из `.bashrc` машинно-специфичные `ANDROID_HOME`, JetBrains и nvm
   (в оверлей или в модуль с проверками существования);
 - добавить загрузку `BASH_SYNC_USER_DIR` в `config/main.sh` и тесты;

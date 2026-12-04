@@ -10,8 +10,6 @@ setup() {
     PROJECTS_ROOT="/tmp/test_projects"
     [ "$(work_root)" = "/tmp/test_projects" ]
     [ "$(exercises_root)" = "/tmp/test_projects/_EX" ]
-    [ "$(marketplace_path)" = "/tmp/test_projects/stroybase" ]
-    [ "$(osmohub_path)" = "/tmp/test_projects/stroybase/apps/osmohub" ]
 }
 
 @test "paths: без PROJECTS_ROOT используется \$HOME/Projects" {
@@ -26,7 +24,13 @@ setup() {
     # PROJECTS_ROOT — поэтому paths.sh предоставляет только функции
     [ -z "${WORK_ROOT:-}" ]
     [ -z "${EXERCISES_ROOT:-}" ]
-    [ -z "${MARKETPLACE_PATH:-}" ]
-    [ -z "${OSMOHUB_PATH:-}" ]
-    [ -z "${TSUS_MOBILE_PATH:-}" ]
+}
+
+@test "paths: work-функции не определены в ядре" {
+    run declare -F marketplace_path
+    [ "$status" -ne 0 ]
+    run declare -F osmohub_path
+    [ "$status" -ne 0 ]
+    run declare -F tsus_mobile_path
+    [ "$status" -ne 0 ]
 }
