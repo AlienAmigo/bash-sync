@@ -8,7 +8,14 @@ alias c='clear'
 alias pro='cd_safe "$PROJECTS_ROOT"'
 alias proex='cd_safe "$(exercises_root)"'
 #alias ls='ls -hF -1 --color=tty --sort=extension' # альтернативный вариант ls
-alias ls='ls -cvA --block-size=K --group-directories-first -1 --color=always'
+# GNU и BSD/macOS поддерживают разные флаги: на macOS GNU-вариант падает.
+if [ "${BASH_CONFIG_OS:-}" = "macos" ]; then
+    alias ls='ls -G -1A'
+elif command ls --version >/dev/null 2>&1; then
+    alias ls='ls -cvA --block-size=K --group-directories-first -1 --color=always'
+else
+    alias ls='ls -1A'
+fi
 alias grep='grep --color=auto'
 alias bshr='if [ -f ~/.bashrc ]; then source ~/.bashrc && echo -e "${CL_GREEN}✓ ${CL_RESET}bash settings loaded from ${CL_GREEN}~/.bashrc${CL_RESET}"; else echo -e "${CL_RED}~/.bashrc not found!${CL_RESET}"; fi'
 alias bshtest='bash_test'

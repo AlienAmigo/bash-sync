@@ -38,3 +38,14 @@ setup() {
     [ "$status" -eq 0 ]
     [ "$output" = "alias edit-config='edit_config'" ]
 }
+
+@test "aliases: на macOS используется BSD-вариант ls" {
+    run bash -c 'BASH_CONFIG_OS=macos; source "$1/config/aliases.sh"; alias ls' _ "$PROJECT_ROOT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"ls -G"* ]]
+}
+
+@test "linux: apt-алиасы не создаются без apt" {
+    run bash -c 'PATH=/nonexistent; source "$1/config/os/linux.sh"; alias update' _ "$PROJECT_ROOT"
+    [ "$status" -ne 0 ]
+}
