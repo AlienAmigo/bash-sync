@@ -23,6 +23,7 @@
 │   ├── helpers.sh            # Вспомогательные функции
 │   ├── aliases.sh            # Алиасы команд
 │   ├── git.sh                # Git настройки
+│   ├── prompt.sh             # Сборка PS1 из CFG_PROMPT_*
 │   └── os/                   # OS-specific конфигурации
 │       ├── windows.sh
 │       ├── linux.sh
@@ -117,7 +118,8 @@ source ~/.bashrc
    - `paths.sh` - пути к проектам
 3. **OS-specific модули** (автоматически определяется ОС)
 4. **Git конфигурация**
-5. **Алиасы команд**
+5. **Prompt** (`prompt.sh`, использует `__git_ps1` и `CL_*`)
+6. **Алиасы команд**
 
 ### Основные модули
 
@@ -178,6 +180,11 @@ export PROJECTS_ROOT="/ваш/путь/к/проектам"
 - `reload()` - перезагружает конфигурацию
 - `edit-config()` - редактирует конфигурацию
 
+#### `prompt.sh`
+
+Собирает `PS1` из переменных `CFG_PROMPT_*`; по умолчанию вид не меняется.
+Подробности и примеры — в разделе «Настройка prompt».
+
 ## ⚙️ Кастомизация
 
 ### Локальные настройки (.bashrc_local)
@@ -202,6 +209,52 @@ export NPM_TOKEN="xxxxxx"
 
 # Машинно-специфичные алиасы
 alias mymachine='echo "Это моя личная машина"'
+```
+
+### Настройка prompt
+
+Prompt собирает `config/prompt.sh`; `.bashrc` вызывает `prompt_build()` после
+загрузки `.bashrc_local`. Вид по умолчанию:
+
+```text
+petr@host ~/Projects/bash-sync/scripts (main)
+└─ $ ▶
+```
+
+Переменные задаются в `~/.bashrc_local`:
+
+| Переменная | По умолчанию | Что делает |
+|---|---|---|
+| `CFG_PROMPT_ENABLED` | `true` | Полностью отключает сборку prompt |
+| `CFG_PROMPT_MULTILINE` | `true` | Две строки или одна |
+| `CFG_PROMPT_SHOW_USER` | `true` | Показывать `\u` |
+| `CFG_PROMPT_SHOW_HOST` | `true` | Показывать `\h` |
+| `CFG_PROMPT_SHOW_PATH` | `true` | Показывать путь |
+| `CFG_PROMPT_PATH_STYLE` | `short` | `\w` (с `~`) или `\W` (только имя каталога) |
+| `CFG_PROMPT_SHOW_GIT` | `true` | Показывать git-ветку |
+| `CFG_PROMPT_SYMBOL` | `▶` | Символ в конце строки |
+| `CFG_PROMPT_SECOND_PREFIX` | `└─ $ ` | Префикс второй строки |
+
+`NO_GIT_PROMPT=1` по-прежнему отключает git-часть и имеет приоритет над
+`CFG_PROMPT_SHOW_GIT`.
+
+Примеры:
+
+```bash
+# Одна строка
+export CFG_PROMPT_MULTILINE=false
+export CFG_PROMPT_SYMBOL='❯'
+
+# Только путь и ветка
+export CFG_PROMPT_SHOW_USER=false
+export CFG_PROMPT_SHOW_HOST=false
+export CFG_PROMPT_SECOND_PREFIX=''
+export CFG_PROMPT_SYMBOL='$'
+
+# Полное переопределение
+prompt_build() {
+    PS1='\[\e[1;32m\]\u\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\] \$ '
+}
 ```
 
 ### OS-specific настройки

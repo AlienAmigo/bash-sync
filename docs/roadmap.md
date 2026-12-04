@@ -23,6 +23,8 @@ shellcheck .bashrc config/*.sh config/os/*.sh scripts/*.sh tests/*.sh
 Дополнительно исправлены: чужой `~/config` больше не блокирует установку, symlink
 удаляется только при совпадении цели, удаление выполняется после успешного бэкапа,
 `readlink -f` заменён переносимым решением.
+Prompt вынесен в `config/prompt.sh` с сохранением вида по умолчанию
+(см. `docs/plan-prompt-config.md`).
 Дополнительные находки сверх этого плана — в `docs/review-code-and-plans.md`.
 
 ---

@@ -201,31 +201,11 @@ unset -f _resolve_config_dir
 # SECTION 6: FINAL PROMPT SETUP (AFTER CONFIG LOAD)
 # ============================================================================
 
-# Build PS1 after config is loaded to use color variables
-# This ensures $CL_* variables are available if colors.sh was loaded
-if [ -n "${BASH_CONFIG_LOADED:-}" ] && [ "$BASH_CONFIG_LOADED" = "true" ]; then
-    # Only setup fancy PS1 if config was loaded successfully
-    SYMBOL_ARROW='▶'
-
-    # Check if color variables are available
-    if [ -n "${CL_RESET:-}" ] && [ -n "${CL_GREEN_BOLD_BRIGHT:-}" ]; then
-        # Build PS1 with colors from config
-        # Git branch in prompt unless disabled via NO_GIT_PROMPT=1 in .bashrc_local
-        # Color codes are wrapped in \[ \] so readline excludes them from the
-        # prompt length calculation (otherwise line wrapping breaks)
-        GIT_PART=""
-        if [ -z "${NO_GIT_PROMPT:-}" ]; then
-            # Single quotes are intentional: __git_ps1 must run at prompt render time
-            # shellcheck disable=SC2016
-            GIT_PART="\[$CL_CYAN_BOLD_BRIGHT\]"'$(__git_ps1)'
-        fi
-
-        PS1_2STRINGS="\[$CL_GREEN_BOLD_BRIGHT\]"'\u'"\[$CL_GREEN_BRIGHT\]"'@\h '"\[$CL_WHITE\]"'\w'"$GIT_PART"
-        PS1_2STRINGS+=$'\n'
-        PS1_2STRINGS+="\[$CL_GREEN\]"'└─ $ '"$SYMBOL_ARROW""\[$CL_WHITE_BRIGHT\]"' '
-
-        PS1=$PS1_2STRINGS
-    fi
+# Prompt собирается модулем config/prompt.sh после загрузки конфига
+# (и после .bashrc_local, чтобы локальное переопределение prompt_build работало).
+# Если модуля нет — остаётся fallback PS1 из SECTION 2.
+if [ "${BASH_CONFIG_LOADED:-}" = "true" ] && declare -F prompt_build >/dev/null; then
+    prompt_build
 fi
 
 # ============================================================================

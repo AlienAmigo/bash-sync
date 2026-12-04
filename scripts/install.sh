@@ -71,6 +71,17 @@ if [ ! -f ~/.bashrc_local ]; then
 # export GIT_USER_NAME="Your Name"
 # export GIT_USER_EMAIL="your.email@example.com"
 
+# Prompt (см. config/prompt.sh и раздел «Настройка prompt» в readme)
+# export CFG_PROMPT_MULTILINE=false
+# export CFG_PROMPT_SYMBOL='❯'
+# export CFG_PROMPT_SHOW_USER=false
+# export CFG_PROMPT_SHOW_HOST=false
+# export CFG_PROMPT_SECOND_PREFIX=''
+# export CFG_PROMPT_PATH_STYLE=basename
+# export NO_GIT_PROMPT=1
+# Полное переопределение:
+# prompt_build() { PS1='\u@\h:\w\$ '; }
+
 # Local aliases
 # alias mymachine='echo "This is my personal machine"'
 

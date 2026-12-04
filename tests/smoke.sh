@@ -113,6 +113,17 @@ check "helper functions defined (cd_safe, paths)" "ok" \
 check "git prompt function available (__git_ps1)" "ok" \
     "source '$MAIN'; type __git_ps1 >/dev/null && echo ok"
 
+check "prompt_build defined" "ok" \
+    "source '$MAIN'; type prompt_build >/dev/null && echo ok"
+
+check "prompt_build sets non-empty PS1" "ok" \
+    "source '$MAIN'; prompt_build; [ -n \"\$PS1\" ] && echo ok"
+
+# ANSI-коды должны быть в виде \033 внутри \[ \], а не реальным ESC-байтом,
+# иначе readline ломает перенос длинных строк.
+check "prompt has no raw ANSI escapes" "ok" \
+    "source '$MAIN'; prompt_build; case \"\$PS1\" in *\$'\033'*) echo raw ;; *) echo ok ;; esac"
+
 # --- Paths ---
 
 check "default PROJECTS_ROOT falls back to ~/Projects" "$TMP_HOME/Projects" \
