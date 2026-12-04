@@ -30,7 +30,12 @@
 ├── assets/
 │   └── logo.svg               # Логотип для readme (те же цвета, что в терминале)
 ├── docs/
-│   └── roadmap.md             # План исправлений и развития
+│   ├── roadmap.md             # План исправлений и развития
+│   ├── plan-migrate-config-dir.md  # План миграции ~/config -> ~/.bash-sync
+│   ├── plan-personal-layer.md      # План личного слоя и синхронизации
+│   ├── plan-prompt-config.md       # План настраиваемого prompt
+│   ├── review-code-and-plans.md    # Ревью кода и выполненных планов
+│   └── review-documentation.md     # Аудит актуальности документации
 ├── scripts/                   # Скрипты управления
 │   ├── install.sh            # Установка
 │   ├── update.sh             # Обновление
@@ -217,6 +222,25 @@ cd ~/bash-sync
 source ~/.bashrc
 ```
 
+### Dev-режим
+
+Если репозиторий лежит в `~/bash-sync` или `~/Projects/bash-sync` и shell стартует
+внутри него (включая подкаталоги), конфигурация загружается прямо из репозитория,
+а не из `~/.bash-sync`. Это удобно при разработке: правки видны после `source ~/.bashrc`
+без `update.sh`.
+
+Нестандартный путь можно задать явно — корнем репозитория или каталогом `config`:
+
+```bash
+export BASH_SYNC_DEV_DIR="$HOME/path/to/bash-sync"
+# или
+export BASH_SYNC_DEV_DIR="$HOME/path/to/bash-sync/config"
+```
+
+Dev-режим не включается, если shell запущен вне репозитория, даже если переменная задана.
+На Windows репозиторий в `D:/Project/bash-sync` подключается через `BASH_SYNC_DEV_DIR`
+в `~/.bashrc_local` — Windows-пути не хардкодятся в `.bashrc`.
+
 ### Резервное копирование и восстановление
 
 Резервные копии создаются автоматически при `install.sh` и `update.sh` в `~/.bash_backup/`.
@@ -279,8 +303,9 @@ docker-restart # Перезапустить контейнеры
 
 ## 📦 Поддерживаемые системы
 
-- **Windows**: Git Bash, Cmder, WSL
-- **Linux**: Ubuntu, Debian, CentOS
+- **Windows**: Git Bash, Cmder (WSL загружается как Linux)
+- **Linux**: Debian/Ubuntu и производные (apt-алиасы); другие дистрибутивы получают
+  базовый конфиг без `apt`-команд
 - **macOS**: Terminal, iTerm2
 
 ## 🔍 Отладка
@@ -292,7 +317,7 @@ bash tests/smoke.sh   # smoke-тест: загрузка, ОС, алиасы, п
 shellcheck .bashrc config/*.sh config/os/*.sh scripts/*.sh tests/*.sh
 ```
 
-Те же проверки запускаются в CI на каждый push в `main` и pull request
+Те же проверки запускаются в CI на каждый push и pull request
 (Ubuntu / macOS / Windows Git Bash).
 
 ### Включение режима отладки
@@ -366,31 +391,30 @@ export NO_GIT_PROMPT=1
 `scripts/update.sh` и `scripts/install.sh` переносят конфигурацию автоматически:
 
 - обычный каталог `~/config` переносится (`mv`) в `~/.bash-sync` с сохранением ваших файлов;
-- симлинк `~/config` удаляется (сам симлинк, содержимое цели не трогается);
-- если существуют обе папки, старая `~/config` бэкапится в `~/.bash_backup/migration_<timestamp>/` и удаляется.
+- симлинк `~/config` удаляется, только если ведёт на конфигурацию bash-sync; симлинк на
+  чужой каталог остаётся без изменений;
+- если существуют обе папки, старая `~/config` бэкапится в `~/.bash_backup/migration_<timestamp>/`
+  и удаляется; если бэкап не удался, каталог остаётся на месте.
 
-Пока миграция не выполнена, `.bashrc` загружает конфиг из `~/config` (fallback) и выводит жёлтое предупреждение — старая установка продолжает работать после `git pull`.
+Пока миграция не выполнена, `.bashrc` загружает конфиг из `~/config` (fallback) и выводит
+жёлтое предупреждение — старая установка продолжает работать после `git pull`.
 
-### Если автопроверка отказала
+### Если `~/config` не похож на bash-sync
 
-Скрипт отказывается трогать `~/config`, если каталог не похож на конфигурацию bash-sync (нет характерных файлов `main.sh`, `colors.sh`, `aliases.sh`, `helpers.sh`) — это защита от переноса чужих данных. В этом случае:
+Скрипт не трогает чужой каталог или симлинк: выводит предупреждение и продолжает
+установку/обновление в `~/.bash-sync`. `~/config` остаётся как есть.
 
-1. Убедитесь, что в `~/config` нет нужных данных.
-2. Перенесите конфиг вручную:
-
-```bash
-mv ~/config ~/.bash-sync
-# или, если каталог чужой и ненужный — удалите его и запустите update.sh заново
-```
-
-3. Перезагрузите конфигурацию: `source ~/.bashrc` — предупреждение должно исчезнуть.
+Если вы уверены, что данные в `~/config` не нужны, перенесите или удалите каталог вручную
+и запустите `update.sh` заново. После этого `source ~/.bashrc` загрузит новый путь.
 
 ## 📝 Миграция со старой системы
 
 Если у вас уже есть настройки:
 
-1. **Перенесите алиасы** из `~/.bash_aliases` в `config/aliases.sh`
-2. **Перенесите пути** в `config/paths.sh`
+1. **Перенесите алиасы** из `~/.bash_aliases` в `~/.bashrc_local` (или в личный
+   оверлей, см. `docs/plan-personal-layer.md`)
+2. **Настройте пути** через `PROJECTS_ROOT` или переопределите функции `*_path`
+   в `~/.bashrc_local`
 3. **Создайте** `~/.bashrc_local` с машинно-специфичными настройками
 4. **Запустите** `./scripts/install.sh` для установки
 
@@ -402,7 +426,7 @@ mv ~/config ~/.bash-sync
 |---|---|
 | [ShellCheck](https://www.shellcheck.net/) | Статический анализ bash-скриптов |
 | [shfmt](https://github.com/mvdan/sh) | Форматирование (настройки в `.editorconfig`) |
-| [Bats](https://github.com/bats-core/bats-core) | Тесты скриптов install/update/uninstall |
+| [Bats](https://github.com/bats-core/bats-core) | Тесты загрузчика, скриптов, алиасов, путей и миграции |
 | [pre-commit](https://pre-commit.com) | Git-хуки: линт и форматирование до коммита |
 
 Всё проверяется автоматически в CI (GitHub Actions) на каждый push и pull request.

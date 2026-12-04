@@ -50,8 +50,12 @@
 .bashrc                  Точка входа и базовые настройки Bash
 config/main.sh           Загрузчик модулей: порядок подключения определён фазами
 config/config.sh         Управляющие флаги CFG_*
-config/paths.sh          Пути: функции от PROJECTS_ROOT (позднее связывание)
+config/colors.sh         Цветовые переменные CL_*
+config/logo.sh           Приветственный ASCII-логотип
+config/messages.sh       Тексты сообщений MSG_*
 config/helpers.sh        Вспомогательные функции
+config/paths.sh          Пути: функции от PROJECTS_ROOT (позднее связывание)
+config/git.sh            Git-настройки, completion и fallback __git_ps1
 config/aliases.sh        Алиасы; загружаются после остальных модулей
 config/os/               Настройки Linux, macOS и Windows
 scripts/                 install.sh, update.sh, uninstall.sh, dev-setup.sh
